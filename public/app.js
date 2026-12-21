@@ -185,3 +185,18 @@ document.getElementById("saveProviderBtn").addEventListener("click", () => {
   providerDialog.close();
 });
 
+
+
+/* Dark Web Lab: safety guide only; browsing remains in the separately installed Tor Browser. */
+const darkwebDialog = document.getElementById("darkwebDialog");
+const darkwebNav = document.querySelector('[data-page="darkweb"]');
+function openDarkwebGuide() {
+  if (darkwebDialog && !darkwebDialog.open) darkwebDialog.showModal();
+}
+darkwebNav?.addEventListener("click", () => {
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  darkwebNav.classList.add("active");
+  openDarkwebGuide();
+});
+document.getElementById("closeDarkwebDialog")?.addEventListener("click", () => darkwebDialog.close());
+document.getElementById("darkwebDoneBtn")?.addEventListener("click", () => darkwebDialog.close());
