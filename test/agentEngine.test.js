@@ -37,3 +37,23 @@ test("normalises model output and restricts tool names", () => {
 test("rejects malformed planner output", () => {
   assert.throws(() => parseTaskPlan("not json"));
 });
+
+
+test("planner exposes only the safe security workbench tools", () => {
+  const plan = parseTaskPlan(JSON.stringify({
+    summary: "Prepare an authorised assessment",
+    category: "defensive-security",
+    steps: [
+      { title: "Review headers", tool: "security_headers" },
+      { title: "Run exploit", tool: "arbitrary_shell", command: "exploit target" }
+    ]
+  }));
+  assert.equal(plan.steps[0].tool, "security_headers");
+  assert.equal(plan.steps[1].tool, "none");
+});
+
+test("planner prompt prioritises written scope and verified evidence", () => {
+  const prompt = buildPlannerPrompt("Prepare a bug bounty assessment");
+  assert.match(prompt, /written, explicitly authorised scope/);
+  assert.match(prompt, /do not invent findings/);
+});
