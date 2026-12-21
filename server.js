@@ -33,7 +33,7 @@ async function boot() {
 
   bootPromise = (async () => {
     try {
-      console.log("Starting AI Master backend...");
+      console.log("Starting BUTCHERAI backend...");
 
       await loader.load();
 
@@ -44,7 +44,7 @@ async function boot() {
 
       await loader.startAll();
 
-      console.log("AI Master backend initialized successfully.");
+      console.log("BUTCHERAI backend initialized successfully.");
 
       return true;
     } catch (error) {
@@ -63,7 +63,7 @@ async function boot() {
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
-    service: "AI Master Backend",
+    service: "BUTCHERAI Backend",
     modulesLoaded: loader.list().length,
     modules: loader.list().map((module) => module.name),
   });
@@ -72,7 +72,7 @@ app.get("/api/health", (req, res) => {
 // API information
 app.get("/api", (req, res) => {
   res.json({
-    name: "AI Master Backend",
+    name: "BUTCHERAI Backend",
     status: "running",
     health: "/api/health",
     dashboard: "/",
@@ -106,7 +106,7 @@ app.use(async (req, res, next) => {
 
     res.status(500).json({
       success: false,
-      error: "AI Master backend failed to initialize.",
+      error: "BUTCHERAI backend failed to initialize.",
       message: error.message,
     });
   }
