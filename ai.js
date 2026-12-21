@@ -63,6 +63,35 @@ export default {
           });
         }
 
+        if (provider) {
+          if (type !== "text") {
+            return res.status(400).json({
+              success: false,
+              error: "Custom provider connections currently support text generation only."
+            });
+          }
+          if (!providerApiKey) {
+            return res.status(400).json({
+              success: false,
+              error: "An API key is required for the selected provider."
+            });
+          }
+          const result = await generateWithProvider({
+            provider,
+            apiKey: providerApiKey,
+            model,
+            prompt
+          });
+          res.set("Cache-Control", "no-store");
+          return res.json({
+            success: true,
+            type: "text",
+            content: result.content,
+            provider: result.provider,
+            model: result.model
+          });
+        }
+
         // =========================
         // API KEY
         // =========================
