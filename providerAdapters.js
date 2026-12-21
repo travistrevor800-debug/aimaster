@@ -28,7 +28,8 @@ export async function generateWithProvider({ provider, apiKey, model, prompt }) 
     headers["anthropic-version"] = "2023-06-01";
     body = { model: selectedModel, max_tokens: 1200, messages: [{ role: "user", content: prompt }] };
   } else if (provider === "google") {
-    url = config.base + "/models/" + encodeURIComponent(selectedModel) + ":generateContent?key=" + encodeURIComponent(apiKey);
+    url = config.base + "/models/" + encodeURIComponent(selectedModel) + ":generateContent";
+    headers["x-goog-api-key"] = apiKey;
     body = { contents: [{ parts: [{ text: prompt }] }] };
   } else {
     url = config.base + "/chat/completions";
