@@ -1,13 +1,14 @@
 {
-  "name": "ai-master-backend",
+  "name": "butcherai",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Modular backend for the AI Master platform",
+  "description": "BUTCHERAI multi-provider AI workspace and controlled cyber research lab",
   "main": "server.js",
   "scripts": {
     "dev": "node --watch server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "engines": {
     "node": "24.x"
