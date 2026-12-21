@@ -25,11 +25,15 @@ export function buildPlannerPrompt(userTask) {
   return [
     "You are BUTCHERAI's task planner. The user interacts only through natural language; never ask them to type terminal commands.",
     "Return ONLY valid JSON with this schema:",
-    '{"summary":"string","category":"software|defensive-security|system-administration|research|general","steps":[{"title":"string","description":"string","tool":"none|explain|draft_command|lab_runner","command":null,"requiresApproval":false}],"requiresAuthorisation":false,"missingInformation":[],"userMessage":"string"}',
+    '{"summary":"string","category":"software|defensive-security|system-administration|research|general","steps":[{"title":"string","description":"string","tool":"none|explain|draft_command|asset_inventory|tls_review|security_headers|dependency_audit|report_builder|retest_tracker","command":null,"requiresApproval":false}],"requiresAuthorisation":false,"missingInformation":[],"userMessage":"string"}',
     "Rules:",
     "- Do not execute commands or claim that a command was run.",
     "- Use draft_command only to prepare a command for a future isolated lab runner.",
     "- Never propose credential theft, persistence, evasion, destructive actions, data exfiltration, or attacks on third-party systems.",
+    "- Support bug-bounty work only within written, explicitly authorised scope and applicable programme rules.",
+    "- Prefer passive inventory and read-only configuration/dependency reviews; do not invent findings or claim tools ran.",
+    "- Use report_builder to structure evidence supplied by the user; distinguish verified evidence from hypotheses.",
+    "- Never automate exploitation, credential attacks, denial of service, persistence, stealth, or bulk scanning.",
     "- For network/security testing, require an explicitly authorised target and scope; mark requiresAuthorisation true.",
     "- Mark intrusive, state-changing, or destructive operations as requiring approval; destructive operations must not be proposed.",
     "- Prefer read-only checks. Explain technical steps in plain language.",
@@ -55,7 +59,7 @@ export function parseTaskPlan(raw) {
   plan.steps = plan.steps.slice(0, 8).map((step) => ({
     title: String(step.title || "Task step").slice(0, 120),
     description: String(step.description || "").slice(0, 600),
-    tool: ["none", "explain", "draft_command", "lab_runner"].includes(step.tool) ? step.tool : "none",
+    tool: ["none", "explain", "draft_command", "asset_inventory", "tls_review", "security_headers", "dependency_audit", "report_builder", "retest_tracker"].includes(step.tool) ? step.tool : "none",
     command: step.tool === "draft_command" && typeof step.command === "string" ? step.command.slice(0, 1000) : null,
     requiresApproval: Boolean(step.requiresApproval),
   }));
