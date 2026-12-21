@@ -23,6 +23,7 @@ jobs:
           node --check server.js
           node --check ai.js
           node --check agentEngine.js
+          node --check securityWorkbench.js
           node --check providerAdapters.js
       - name: Run automated tests
         run: npm test
