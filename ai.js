@@ -1,6 +1,9 @@
 import { Router } from "express";
 import OpenAI from "openai";
 import eventBus from "./eventBus.js";
+import { providerCatalog, generateWithProvider } from "./providerAdapters.js";
+import { assessTask, buildPlannerPrompt, parseTaskPlan } from "./agentEngine.js";
+import { securityToolCatalog, buildSecurityReport } from "./securityWorkbench.js";
 
 export default {
   name: "AI Workspace",
@@ -16,9 +19,68 @@ export default {
   routes() {
     const router = Router();
 
+    router.get("/security/tools", (_req, res) => {
+      res.set("Cache-Control", "no-store");
+      return res.json({ success: true, tools: securityToolCatalog });
+    });
+
+    router.post("/security/report", (req, res) => {
+      try {
+        const markdown = buildSecurityReport(req.body || {});
+        res.set("Cache-Control", "no-store");
+        return res.json({ success: true, format: "markdown", report: markdown });
+      } catch (error) {
+        return res.status(400).json({ success: false, error: error.message || "Report could not be prepared." });
+      }
+    });
+
+    router.get("/providers", (_req, res) => {
+      res.set("Cache-Control", "no-store");
+      res.json({ success: true, providers: providerCatalog() });
+    });
+
+    router.post("/agent/plan", async (req, res) => {
+      try {
+        const { prompt, provider, apiKey, model } = req.body || {};
+        const assessment = assessTask(prompt);
+        if (!assessment.allowed) {
+          return res.status(403).json({ success: false, error: assessment.reason });
+        }
+        if (!provider || !apiKey) {
+          return res.status(400).json({ success: false, error: "Connect an AI provider before asking BUTCHERAI to plan tasks." });
+        }
+        const generated = await generateWithProvider({
+          provider, apiKey, model, prompt: buildPlannerPrompt(prompt.trim())
+        });
+        const plan = parseTaskPlan(generated.content);
+        plan.requiresAuthorisation = plan.requiresAuthorisation || assessment.requiresAuthorisation;
+        res.set("Cache-Control", "no-store");
+        return res.json({
+          success: true,
+          provider: generated.provider,
+          model: generated.model,
+          plan,
+          execution: { available: false, message: "No command has been executed. A separately authenticated, isolated lab runner must be connected before execution is enabled." }
+        });
+      } catch (error) {
+        return res.status(error.status || 400).json({ success: false, error: error.message || "Task planning failed." });
+      }
+    });
+
+    router.post("/providers/test", async (req, res) => {
+      try {
+        const { provider, apiKey, model } = req.body || {};
+        const result = await generateWithProvider({ provider, apiKey, model, prompt: "Reply with exactly: BUTCHERAI connection successful." });
+        res.set("Cache-Control", "no-store");
+        return res.json({ success: true, provider: result.provider, model: result.model, message: "Connection successful." });
+      } catch (error) {
+        return res.status(error.status || 400).json({ success: false, error: error.message || "Connection test failed." });
+      }
+    });
+
     router.post("/generate", async (req, res) => {
       try {
-        const { prompt, type = "text" } = req.body;
+        const { prompt, type = "text", provider, apiKey: providerApiKey, model } = req.body;
 
         // =========================
         // VALIDATION
@@ -43,6 +105,35 @@ export default {
             success: false,
             error: "Unsupported output type",
             supportedTypes,
+          });
+        }
+
+        if (provider) {
+          if (type !== "text") {
+            return res.status(400).json({
+              success: false,
+              error: "Custom provider connections currently support text generation only."
+            });
+          }
+          if (!providerApiKey) {
+            return res.status(400).json({
+              success: false,
+              error: "An API key is required for the selected provider."
+            });
+          }
+          const result = await generateWithProvider({
+            provider,
+            apiKey: providerApiKey,
+            model,
+            prompt
+          });
+          res.set("Cache-Control", "no-store");
+          return res.json({
+            success: true,
+            type: "text",
+            content: result.content,
+            provider: result.provider,
+            model: result.model
           });
         }
 
