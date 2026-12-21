@@ -1,536 +1,117 @@
-const promptInput =
-  document.getElementById("prompt");
-
-const generateBtn =
-  document.getElementById("generateBtn");
-
-const chatMessages =
-  document.getElementById("chatMessages");
-
-const typingIndicator =
-  document.getElementById("typingIndicator");
-
-const newChatBtn =
-  document.getElementById("newChatBtn");
-
-const topNewChatBtn =
-  document.getElementById("topNewChatBtn");
-
+const promptInput = document.getElementById("prompt");
+const generateBtn = document.getElementById("generateBtn");
+const chatMessages = document.getElementById("chatMessages");
+const typingIndicator = document.getElementById("typingIndicator");
+const newChatBtn = document.getElementById("newChatBtn");
+const topNewChatBtn = document.getElementById("topNewChatBtn");
 let conversation = [];
 
-
-/* =========================
-   SEND MESSAGE
-========================= */
-
 async function sendMessage() {
-
-  const prompt =
-    promptInput.value.trim();
-
-  if (!prompt) {
-    return;
-  }
-
+  const prompt = promptInput.value.trim();
+  if (!prompt) return;
   addMessage("user", prompt);
-
-  conversation.push({
-    role: "user",
-    content: prompt
-  });
-
+  conversation.push({ role: "user", content: prompt });
   promptInput.value = "";
-
   autoResize();
-
   generateBtn.disabled = true;
-
   showTyping();
-
   try {
-
-    const response = await fetch(
-      "/api/ai/generate",
-      {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-          prompt: buildConversationPrompt(),
-          type: "text"
-        })
-      }
-    );
-
-    const data =
-      await response.json();
-
-    if (!response.ok) {
-
-      throw new Error(
-        data.message ||
-        data.error ||
-        "AI generation failed"
-      );
-
-    }
-
-    hideTyping();
-
-    const answer =
-      data.content ||
-      "I didn't receive a response from AI Master.";
-
-    addMessage("ai", answer);
-
-    conversation.push({
-      role: "assistant",
-      content: answer
+    const response = await fetch("/api/ai/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: buildConversationPrompt(), type: "text" })
     });
-
-  } catch (error) {
-
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || data.error || "Generation failed");
     hideTyping();
-
-    addMessage(
-      "error",
-      `Sorry, something went wrong.\n\n${error.message}`
-    );
-
+    const answer = data.content || "No response was returned.";
+    addMessage("ai", answer);
+    conversation.push({ role: "assistant", content: answer });
+  } catch (error) {
+    hideTyping();
+    addMessage("error", `Request failed.\n\n${error.message}`);
   } finally {
-
     generateBtn.disabled = false;
-
     promptInput.focus();
-
   }
 }
 
-
-/* =========================
-   CONVERSATION
-========================= */
-
 function buildConversationPrompt() {
-
-  if (conversation.length <= 1) {
-
-    return conversation[0]?.content || "";
-
-  }
-
-  return `
-You are AI Master, a helpful conversational AI assistant.
-
+  if (conversation.length <= 1) return conversation[0]?.content || "";
+  return `You are BUTCHERAI, an AI assistant operating within BUTCHERAI Cyber Lab.
+Assist with software development, defensive security research, and authorised testing.
+Require clear authorisation and controlled scope before suggesting intrusive testing.
 Continue the conversation naturally.
 
 Conversation:
+${conversation.map(message => `${message.role === "user" ? "User" : "BUTCHERAI"}: ${message.content}`).join("\n\n")}
 
-${conversation
-  .map(message => {
-
-    const speaker =
-      message.role === "user"
-        ? "User"
-        : "AI Master";
-
-    return `${speaker}: ${message.content}`;
-
-  })
-  .join("\n\n")}
-
-AI Master:
-`;
-
+BUTCHERAI:`;
 }
 
-
-/* =========================
-   ADD MESSAGE
-========================= */
-
-function addMessage(
-  type,
-  text
-) {
-
-  const welcome =
-    document.getElementById(
-      "welcomeScreen"
-    );
-
-  if (welcome) {
-    welcome.remove();
-  }
-
-  const message =
-    document.createElement("div");
-
-  message.className =
-    `chat-message ${type}-message`;
-
-
+function addMessage(type, text) {
+  const welcome = document.getElementById("welcomeScreen");
+  if (welcome) welcome.remove();
+  const message = document.createElement("div");
+  message.className = `chat-message ${type}-message`;
+  const safe = escapeHtml(text);
   if (type === "user") {
-
-    message.innerHTML = `
-      <div class="message-avatar user-message-avatar">
-        You
-      </div>
-
-      <div class="message-content">
-        ${escapeHtml(text)}
-      </div>
-    `;
-
+    message.innerHTML = `<div class="message-avatar user-message-avatar">You</div><div class="message-content">${safe}</div>`;
+  } else if (type === "ai") {
+    message.innerHTML = `<div class="message-avatar ai-message-avatar">B</div><div class="message-content">${safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>")}</div>`;
+  } else {
+    message.innerHTML = `<div class="message-avatar error-message-avatar">!</div><div class="message-content">${safe}</div>`;
   }
-
-
-  else if (type === "ai") {
-
-    message.innerHTML = `
-      <div class="message-avatar ai-message-avatar">
-        AI
-      </div>
-
-      <div class="message-content">
-        ${formatAIResponse(text)}
-      </div>
-    `;
-
-  }
-
-
-  else {
-
-    message.innerHTML = `
-      <div class="message-avatar error-message-avatar">
-        !
-      </div>
-
-      <div class="message-content">
-        ${escapeHtml(text)}
-      </div>
-    `;
-
-  }
-
-
   chatMessages.appendChild(message);
-
   scrollToBottom();
-
 }
 
-
-/* =========================
-   FORMAT RESPONSE
-========================= */
-
-function formatAIResponse(text) {
-
-  let safe =
-    escapeHtml(text);
-
-  safe =
-    safe.replace(
-      /\*\*(.*?)\*\*/g,
-      "<strong>$1</strong>"
-    );
-
-  safe =
-    safe.replace(
-      /\n/g,
-      "<br>"
-    );
-
-  return safe;
-
-}
-
-
-/* =========================
-   TYPING
-========================= */
-
-function showTyping() {
-
-  typingIndicator.classList.remove(
-    "hidden"
-  );
-
-  scrollToBottom();
-
-}
-
-
-function hideTyping() {
-
-  typingIndicator.classList.add(
-    "hidden"
-  );
-
-}
-
-
-/* =========================
-   NEW CHAT
-========================= */
+function showTyping() { typingIndicator.classList.remove("hidden"); scrollToBottom(); }
+function hideTyping() { typingIndicator.classList.add("hidden"); }
 
 function newChat() {
-
   conversation = [];
-
-  chatMessages.innerHTML = `
-
-    <div
-      id="welcomeScreen"
-      class="welcome-screen"
-    >
-
-      <div class="welcome-avatar">
-        🤖
-      </div>
-
-      <h2>
-        How can I help you today?
-      </h2>
-
-      <p>
-        I'm AI Master. Ask me anything,
-        create content, brainstorm ideas,
-        write code, or solve a problem.
-      </p>
-
-      <div class="suggestions">
-
-        <button
-          class="suggestion"
-          data-prompt="Explain artificial intelligence in simple terms."
-        >
-          💡 Explain something
-        </button>
-
-        <button
-          class="suggestion"
-          data-prompt="Give me 5 creative business ideas I can start."
-        >
-          💼 Business ideas
-        </button>
-
-        <button
-          class="suggestion"
-          data-prompt="Help me write a professional message."
-        >
-          ✍️ Help me write
-        </button>
-
-        <button
-          class="suggestion"
-          data-prompt="Teach me something interesting today."
-        >
-          🧠 Teach me
-        </button>
-
-      </div>
-
-    </div>
-
-  `;
-
+  chatMessages.innerHTML = `<div id="welcomeScreen" class="welcome-screen"><div class="welcome-avatar">B</div><h2>Enter the Cyber Lab.</h2><p>Your unified AI workspace for development, security research, analysis and controlled automation. Connect a model provider to get started.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me analyse and debug a software project.">⌘ Code analysis</button><button class="suggestion" data-prompt="Explain a cybersecurity concept in a safe, authorised lab context.">◇ Security research</button><button class="suggestion" data-prompt="Help me design a controlled test environment.">▦ Lab planning</button><button class="suggestion" data-prompt="Compare approaches for solving this technical problem.">⌁ Technical reasoning</button></div></div>`;
   attachSuggestionEvents();
-
   promptInput.value = "";
-
   autoResize();
-
   promptInput.focus();
-
 }
-
-
-/* =========================
-   SUGGESTIONS
-========================= */
 
 function attachSuggestionEvents() {
-
-  document
-    .querySelectorAll(".suggestion")
-    .forEach(button => {
-
-      button.addEventListener(
-        "click",
-        () => {
-
-          promptInput.value =
-            button.dataset.prompt;
-
-          autoResize();
-
-          promptInput.focus();
-
-        }
-      );
-
+  document.querySelectorAll(".suggestion").forEach(button => {
+    button.addEventListener("click", () => {
+      promptInput.value = button.dataset.prompt;
+      autoResize();
+      promptInput.focus();
     });
-
+  });
 }
-
-
-/* =========================
-   TEXTAREA
-========================= */
 
 function autoResize() {
-
-  promptInput.style.height =
-    "auto";
-
-  promptInput.style.height =
-    Math.min(
-      promptInput.scrollHeight,
-      180
-    ) + "px";
-
+  promptInput.style.height = "auto";
+  promptInput.style.height = Math.min(promptInput.scrollHeight, 180) + "px";
 }
-
-
-/* =========================
-   ENTER TO SEND
-========================= */
-
-promptInput.addEventListener(
-  "keydown",
-  event => {
-
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey
-    ) {
-
-      event.preventDefault();
-
-      sendMessage();
-
-    }
-
-  }
-);
-
-
-promptInput.addEventListener(
-  "input",
-  autoResize
-);
-
-
-/* =========================
-   BUTTONS
-========================= */
-
-generateBtn.addEventListener(
-  "click",
-  sendMessage
-);
-
-
-newChatBtn.addEventListener(
-  "click",
-  newChat
-);
-
-
-topNewChatBtn.addEventListener(
-  "click",
-  newChat
-);
-
-
-/* =========================
-   NAVIGATION
-========================= */
-
-document
-  .querySelectorAll(".nav-item")
-  .forEach(button => {
-
-    button.addEventListener(
-      "click",
-      () => {
-
-        document
-          .querySelectorAll(".nav-item")
-          .forEach(item =>
-            item.classList.remove(
-              "active"
-            )
-          );
-
-        button.classList.add(
-          "active"
-        );
-
-      }
-    );
-
-  });
-
-
-/* =========================
-   SECURITY
-========================= */
 
 function escapeHtml(value) {
-
-  return String(value)
-    .replaceAll(
-      "&",
-      "&amp;"
-    )
-    .replaceAll(
-      "<",
-      "&lt;"
-    )
-    .replaceAll(
-      ">",
-      "&gt;"
-    )
-    .replaceAll(
-      '"',
-      "&quot;"
-    )
-    .replaceAll(
-      "'",
-      "&#039;"
-    );
-
+  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 }
-
-
-/* =========================
-   SCROLL
-========================= */
-
 function scrollToBottom() {
-
-  setTimeout(
-    () => {
-
-      chatMessages.scrollTop =
-        chatMessages.scrollHeight;
-
-    },
-    50
-  );
-
+  setTimeout(() => { chatMessages.scrollTop = chatMessages.scrollHeight; }, 50);
 }
 
+promptInput.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
+});
+promptInput.addEventListener("input", autoResize);
+generateBtn.addEventListener("click", sendMessage);
+newChatBtn.addEventListener("click", newChat);
+topNewChatBtn.addEventListener("click", newChat);
 
-/* =========================
-   START
-========================= */
-
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+  });
+});
 attachSuggestionEvents();
