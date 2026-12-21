@@ -3,6 +3,7 @@ import OpenAI from "openai";
 import eventBus from "./eventBus.js";
 import { providerCatalog, generateWithProvider } from "./providerAdapters.js";
 import { assessTask, buildPlannerPrompt, parseTaskPlan } from "./agentEngine.js";
+import { securityToolCatalog, buildSecurityReport } from "./securityWorkbench.js";
 
 export default {
   name: "AI Workspace",
@@ -17,6 +18,21 @@ export default {
 
   routes() {
     const router = Router();
+
+    router.get("/security/tools", (_req, res) => {
+      res.set("Cache-Control", "no-store");
+      return res.json({ success: true, tools: securityToolCatalog });
+    });
+
+    router.post("/security/report", (req, res) => {
+      try {
+        const markdown = buildSecurityReport(req.body || {});
+        res.set("Cache-Control", "no-store");
+        return res.json({ success: true, format: "markdown", report: markdown });
+      } catch (error) {
+        return res.status(400).json({ success: false, error: error.message || "Report could not be prepared." });
+      }
+    });
 
     router.get("/providers", (_req, res) => {
       res.set("Cache-Control", "no-store");
