@@ -1,6 +1,7 @@
 import { Router } from "express";
 import OpenAI from "openai";
 import eventBus from "./eventBus.js";
+import { providerCatalog, generateWithProvider } from "./providerAdapters.js";
 
 export default {
   name: "AI Workspace",
@@ -16,9 +17,25 @@ export default {
   routes() {
     const router = Router();
 
+    router.get("/providers", (_req, res) => {
+      res.set("Cache-Control", "no-store");
+      res.json({ success: true, providers: providerCatalog() });
+    });
+
+    router.post("/providers/test", async (req, res) => {
+      try {
+        const { provider, apiKey, model } = req.body || {};
+        const result = await generateWithProvider({ provider, apiKey, model, prompt: "Reply with exactly: BUTCHERAI connection successful." });
+        res.set("Cache-Control", "no-store");
+        return res.json({ success: true, provider: result.provider, model: result.model, message: "Connection successful." });
+      } catch (error) {
+        return res.status(error.status || 400).json({ success: false, error: error.message || "Connection test failed." });
+      }
+    });
+
     router.post("/generate", async (req, res) => {
       try {
-        const { prompt, type = "text" } = req.body;
+        const { prompt, type = "text", provider, apiKey, model } = req.body;
 
         // =========================
         // VALIDATION
