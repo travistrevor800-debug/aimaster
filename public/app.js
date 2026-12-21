@@ -200,3 +200,71 @@ darkwebNav?.addEventListener("click", () => {
 });
 document.getElementById("closeDarkwebDialog")?.addEventListener("click", () => darkwebDialog.close());
 document.getElementById("darkwebDoneBtn")?.addEventListener("click", () => darkwebDialog.close());
+
+
+/* Security Workbench is an additive feature; existing chat, provider and Dark Web Lab flows remain intact. */
+const securityDialog = document.getElementById("securityDialog");
+const securityNav = document.querySelector('[data-page="security"]');
+const securityReportForm = document.getElementById("securityReportForm");
+let latestSecurityReport = "";
+async function openSecurityWorkbench() {
+  if (!securityDialog) return;
+  securityDialog.showModal();
+  const list = document.getElementById("securityToolList");
+  if (list.dataset.loaded) return;
+  try {
+    const response = await fetch("/api/ai/security/tools", { headers: { "Accept": "application/json" } });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load tools.");
+    list.innerHTML = data.tools.map(tool => `<article class="security-tool"><div><strong>${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.purpose)}</small></div><span class="tool-state">${escapeHtml(tool.execution)}</span></article>`).join("");
+    list.dataset.loaded = "true";
+  } catch (error) {
+    list.textContent = "Tool catalog unavailable: " + error.message;
+  }
+}
+securityNav?.addEventListener("click", () => {
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  securityNav.classList.add("active");
+  openSecurityWorkbench();
+});
+document.getElementById("closeSecurityDialog")?.addEventListener("click", () => securityDialog.close());
+securityReportForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = document.getElementById("securityReportStatus");
+  const button = document.getElementById("buildSecurityReportBtn");
+  const value = id => document.getElementById(id).value.trim();
+  const payload = {
+    permissionConfirmed: document.getElementById("permissionConfirmed").checked,
+    engagement: { owner:value("reportOwner"), target:value("reportTarget"), scope:value("reportScope"), authorizationReference:value("permissionRef") },
+    finding: {
+      title:value("findingTitle"), severity:value("findingSeverity"), affectedAsset:value("findingAsset"),
+      description:value("findingDescription"), evidence:value("findingEvidence"),
+      reproductionSteps:value("findingSteps").split("\n").map(s=>s.trim()).filter(Boolean),
+      impact:value("findingImpact"), remediation:value("findingFix"), retestStatus:value("retestStatus")
+    }
+  };
+  button.disabled = true;
+  status.textContent = "Preparing report…";
+  try {
+    const response = await fetch("/api/ai/security/report", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Report generation failed.");
+    latestSecurityReport = data.report;
+    const preview = document.getElementById("securityReportPreview");
+    preview.textContent = latestSecurityReport;
+    preview.classList.remove("hidden");
+    document.getElementById("downloadSecurityReport").classList.remove("hidden");
+    status.textContent = "Report prepared. Review it carefully before sharing.";
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+document.getElementById("downloadSecurityReport")?.addEventListener("click", () => {
+  if (!latestSecurityReport) return;
+  const blob = new Blob([latestSecurityReport], {type:"text/markdown;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "butcherai-security-finding.md";
+  anchor.click();
+  URL.revokeObjectURL(url);
+});
