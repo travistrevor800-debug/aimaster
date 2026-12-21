@@ -153,6 +153,18 @@ document.getElementById("testProviderBtn").addEventListener("click", async () =>
     providerStatus.textContent = "✓ " + data.message;
   } catch (error) { providerStatus.textContent = "Connection failed: " + error.message; }
 });
+document.getElementById("clearProviderBtn").addEventListener("click", () => {
+  const provider = providerSelect.value;
+  delete providerCredentials[provider];
+  apiKeyInput.value = "";
+  if (connectedProvider === provider) {
+    connectedProvider = null;
+    providerApiKey = "";
+    providerModel = "";
+    updateProviderLabel();
+  }
+  providerStatus.textContent = "Key cleared from this page session.";
+});
 document.getElementById("saveProviderBtn").addEventListener("click", () => {
   const provider = providerSelect.value;
   const key = apiKeyInput.value.trim();
