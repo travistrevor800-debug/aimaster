@@ -35,7 +35,7 @@ export default {
 
     router.post("/generate", async (req, res) => {
       try {
-        const { prompt, type = "text", provider, apiKey, model } = req.body;
+        const { prompt, type = "text", provider, apiKey: providerApiKey, model } = req.body;
 
         // =========================
         // VALIDATION
