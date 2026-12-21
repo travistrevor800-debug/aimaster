@@ -5,6 +5,16 @@ const typingIndicator = document.getElementById("typingIndicator");
 const newChatBtn = document.getElementById("newChatBtn");
 const topNewChatBtn = document.getElementById("topNewChatBtn");
 let conversation = [];
+let connectedProvider = null;
+let providerApiKey = "";
+let providerModel = "";
+const providerDialog = document.getElementById("providerDialog");
+const providerSelect = document.getElementById("providerSelect");
+const modelInput = document.getElementById("modelInput");
+const apiKeyInput = document.getElementById("apiKeyInput");
+const providerStatus = document.getElementById("providerStatus");
+const providerDefaults = { openai:"gpt-4.1-mini", anthropic:"claude-3-5-haiku-latest", google:"gemini-2.5-flash", openrouter:"openai/gpt-4.1-mini", deepseek:"deepseek-chat", xai:"grok-3-mini" };
+function updateProviderLabel() { document.getElementById("activeProviderLabel").textContent = connectedProvider ? `${connectedProvider.toUpperCase()} · ${providerModel}` : "No model connected"; }
 
 async function sendMessage() {
   const prompt = promptInput.value.trim();
@@ -19,7 +29,7 @@ async function sendMessage() {
     const response = await fetch("/api/ai/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: buildConversationPrompt(), type: "text" })
+      body: JSON.stringify({ prompt: buildConversationPrompt(), type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || data.error || "Generation failed");
@@ -73,6 +83,37 @@ function newChat() {
   conversation = [];
   chatMessages.innerHTML = `<div id="welcomeScreen" class="welcome-screen"><div class="welcome-avatar">B</div><h2>Enter the Cyber Lab.</h2><p>Your unified AI workspace for development, security research, analysis and controlled automation. Connect a model provider to get started.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me analyse and debug a software project.">⌘ Code analysis</button><button class="suggestion" data-prompt="Explain a cybersecurity concept in a safe, authorised lab context.">◇ Security research</button><button class="suggestion" data-prompt="Help me design a controlled test environment.">▦ Lab planning</button><button class="suggestion" data-prompt="Compare approaches for solving this technical problem.">⌁ Technical reasoning</button></div></div>`;
   attachSuggestionEvents();
+updateProviderLabel();
+
+document.getElementById("providerSettingsBtn").addEventListener("click", () => {
+  providerSelect.value = connectedProvider || "openai";
+  modelInput.value = providerModel || providerDefaults[providerSelect.value];
+  apiKeyInput.value = providerApiKey;
+  providerStatus.textContent = "";
+  providerDialog.showModal();
+});
+document.getElementById("closeProviderDialog").addEventListener("click", () => providerDialog.close());
+providerSelect.addEventListener("change", () => { modelInput.value = providerDefaults[providerSelect.value] || ""; });
+document.getElementById("testProviderBtn").addEventListener("click", async () => {
+  const provider = providerSelect.value, apiKey = apiKeyInput.value.trim(), model = modelInput.value.trim();
+  if (!apiKey) { providerStatus.textContent = "Enter an API key first."; return; }
+  providerStatus.textContent = "Testing connection…";
+  try {
+    const response = await fetch("/api/ai/providers/test", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider,apiKey,model}) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Connection test failed.");
+    providerStatus.textContent = "✓ " + data.message;
+  } catch (error) { providerStatus.textContent = "Connection failed: " + error.message; }
+});
+document.getElementById("saveProviderBtn").addEventListener("click", () => {
+  const key = apiKeyInput.value.trim();
+  if (!key) { providerStatus.textContent = "Enter an API key first."; return; }
+  connectedProvider = providerSelect.value;
+  providerApiKey = key;
+  providerModel = modelInput.value.trim() || providerDefaults[connectedProvider];
+  updateProviderLabel();
+  providerDialog.close();
+});
   promptInput.value = "";
   autoResize();
   promptInput.focus();
