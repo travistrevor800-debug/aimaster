@@ -8,6 +8,7 @@ let conversation = [];
 let connectedProvider = null;
 let providerApiKey = "";
 let providerModel = "";
+const providerCredentials = Object.create(null);
 const providerDialog = document.getElementById("providerDialog");
 const providerSelect = document.getElementById("providerSelect");
 const modelInput = document.getElementById("modelInput");
@@ -127,15 +128,20 @@ document.querySelectorAll(".nav-item").forEach(button => {
 attachSuggestionEvents();
 updateProviderLabel();
 
+function loadProviderForm(provider) {
+  const saved = providerCredentials[provider];
+  modelInput.value = saved?.model || providerDefaults[provider] || "";
+  apiKeyInput.value = saved?.apiKey || "";
+  providerStatus.textContent = "";
+}
+
 document.getElementById("providerSettingsBtn").addEventListener("click", () => {
   providerSelect.value = connectedProvider || "openai";
-  modelInput.value = providerModel || providerDefaults[providerSelect.value];
-  apiKeyInput.value = providerApiKey;
-  providerStatus.textContent = "";
+  loadProviderForm(providerSelect.value);
   providerDialog.showModal();
 });
 document.getElementById("closeProviderDialog").addEventListener("click", () => providerDialog.close());
-providerSelect.addEventListener("change", () => { modelInput.value = providerDefaults[providerSelect.value] || ""; });
+providerSelect.addEventListener("change", () => loadProviderForm(providerSelect.value));
 document.getElementById("testProviderBtn").addEventListener("click", async () => {
   const provider = providerSelect.value, apiKey = apiKeyInput.value.trim(), model = modelInput.value.trim();
   if (!apiKey) { providerStatus.textContent = "Enter an API key first."; return; }
@@ -148,11 +154,14 @@ document.getElementById("testProviderBtn").addEventListener("click", async () =>
   } catch (error) { providerStatus.textContent = "Connection failed: " + error.message; }
 });
 document.getElementById("saveProviderBtn").addEventListener("click", () => {
+  const provider = providerSelect.value;
   const key = apiKeyInput.value.trim();
   if (!key) { providerStatus.textContent = "Enter an API key first."; return; }
-  connectedProvider = providerSelect.value;
+  const model = modelInput.value.trim() || providerDefaults[provider];
+  providerCredentials[provider] = { apiKey: key, model };
+  connectedProvider = provider;
   providerApiKey = key;
-  providerModel = modelInput.value.trim() || providerDefaults[connectedProvider];
+  providerModel = model;
   updateProviderLabel();
   providerDialog.close();
 });
