@@ -27,15 +27,22 @@ async function sendMessage() {
   generateBtn.disabled = true;
   showTyping();
   try {
-    const response = await fetch("/api/ai/generate", {
+    const taskPrompt = buildConversationPrompt();
+    const operationalTask = /\\b(scan|audit|inspect|enumerate|check|diagnose|troubleshoot|configure|install|update|run|execute|test|monitor|secure|harden|analyse|analyze)\\b/i.test(prompt);
+    const endpoint = operationalTask ? "/api/ai/agent/plan" : "/api/ai/generate";
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: buildConversationPrompt(), type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
+      body: JSON.stringify({ prompt: operationalTask ? prompt : taskPrompt, type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || data.error || "Generation failed");
     hideTyping();
-    const answer = data.content || "No response was returned.";
+    let answer = data.content || "No response was returned.";
+    if (data.plan) {
+      const steps = data.plan.steps.map((step, index) => `${index + 1}. ${step.title} — ${step.description}${step.requiresApproval ? " [approval required]" : ""}`).join("\\n");
+      answer = `**Task plan: ${data.plan.summary}**\\n\\n${steps || "No steps were proposed."}\\n\\n${data.plan.missingInformation.length ? "Before proceeding, I need: " + data.plan.missingInformation.join("; ") + ".\\n\\n" : ""}${data.execution.message}`;
+    }
     addMessage("ai", answer);
     conversation.push({ role: "assistant", content: answer });
   } catch (error) {
