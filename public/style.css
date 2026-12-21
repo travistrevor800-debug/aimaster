@@ -824,3 +824,19 @@ body { background: #090a0d; }
 .dialog-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:14px; }
 .dialog-actions .send-btn { width:auto; padding:0 15px; }
 @media(max-width:800px) { .top-actions { gap:5px; } .provider-label { display:none; } .top-actions .top-new-chat { font-size:11px; width:auto; height:34px; padding:0 8px; } }
+
+
+/* Dark Web Lab safety guide */
+.darkweb-dialog { max-height: min(88vh, 760px); overflow-y: auto; }
+.darkweb-intro { color:#c7c7cf; line-height:1.6; font-size:13px; }
+.darkweb-status { display:flex; gap:12px; align-items:center; margin:18px 0; padding:13px; border:1px solid #49333a; border-radius:10px; background:#1b1216; }
+.darkweb-status .status-dot { flex:none; width:9px; height:9px; background:#d99b42; box-shadow:0 0 8px #d99b4266; }
+.darkweb-status strong,.darkweb-status small { display:block; }
+.darkweb-status strong { font-size:13px; }
+.darkweb-status small { margin-top:4px; color:#a6a6af; font-size:11px; }
+.darkweb-dialog h3 { margin:18px 0 9px; font-size:14px; }
+.darkweb-checklist { padding-left:20px; color:#c7c7cf; font-size:12px; line-height:1.65; }
+.darkweb-checklist li { margin:5px 0; }
+.darkweb-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:18px; }
+.tor-link { display:inline-flex; align-items:center; justify-content:center; width:auto; height:36px; padding:0 13px; border-radius:9px; color:#fff; text-decoration:none; font-size:12px; }
+@media(max-width:520px) { .darkweb-actions { flex-wrap:wrap; } .darkweb-actions>* { flex:1; text-align:center; } }
