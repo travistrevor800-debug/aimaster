@@ -22,6 +22,7 @@ jobs:
         run: |
           node --check server.js
           node --check ai.js
+          node --check agentEngine.js
           node --check providerAdapters.js
-      - name: Run provider adapter tests
+      - name: Run automated tests
         run: npm test
