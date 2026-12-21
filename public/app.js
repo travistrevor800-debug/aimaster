@@ -83,37 +83,6 @@ function newChat() {
   conversation = [];
   chatMessages.innerHTML = `<div id="welcomeScreen" class="welcome-screen"><div class="welcome-avatar">B</div><h2>Enter the Cyber Lab.</h2><p>Your unified AI workspace for development, security research, analysis and controlled automation. Connect a model provider to get started.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me analyse and debug a software project.">⌘ Code analysis</button><button class="suggestion" data-prompt="Explain a cybersecurity concept in a safe, authorised lab context.">◇ Security research</button><button class="suggestion" data-prompt="Help me design a controlled test environment.">▦ Lab planning</button><button class="suggestion" data-prompt="Compare approaches for solving this technical problem.">⌁ Technical reasoning</button></div></div>`;
   attachSuggestionEvents();
-updateProviderLabel();
-
-document.getElementById("providerSettingsBtn").addEventListener("click", () => {
-  providerSelect.value = connectedProvider || "openai";
-  modelInput.value = providerModel || providerDefaults[providerSelect.value];
-  apiKeyInput.value = providerApiKey;
-  providerStatus.textContent = "";
-  providerDialog.showModal();
-});
-document.getElementById("closeProviderDialog").addEventListener("click", () => providerDialog.close());
-providerSelect.addEventListener("change", () => { modelInput.value = providerDefaults[providerSelect.value] || ""; });
-document.getElementById("testProviderBtn").addEventListener("click", async () => {
-  const provider = providerSelect.value, apiKey = apiKeyInput.value.trim(), model = modelInput.value.trim();
-  if (!apiKey) { providerStatus.textContent = "Enter an API key first."; return; }
-  providerStatus.textContent = "Testing connection…";
-  try {
-    const response = await fetch("/api/ai/providers/test", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider,apiKey,model}) });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Connection test failed.");
-    providerStatus.textContent = "✓ " + data.message;
-  } catch (error) { providerStatus.textContent = "Connection failed: " + error.message; }
-});
-document.getElementById("saveProviderBtn").addEventListener("click", () => {
-  const key = apiKeyInput.value.trim();
-  if (!key) { providerStatus.textContent = "Enter an API key first."; return; }
-  connectedProvider = providerSelect.value;
-  providerApiKey = key;
-  providerModel = modelInput.value.trim() || providerDefaults[connectedProvider];
-  updateProviderLabel();
-  providerDialog.close();
-});
   promptInput.value = "";
   autoResize();
   promptInput.focus();
@@ -156,3 +125,35 @@ document.querySelectorAll(".nav-item").forEach(button => {
   });
 });
 attachSuggestionEvents();
+updateProviderLabel();
+
+document.getElementById("providerSettingsBtn").addEventListener("click", () => {
+  providerSelect.value = connectedProvider || "openai";
+  modelInput.value = providerModel || providerDefaults[providerSelect.value];
+  apiKeyInput.value = providerApiKey;
+  providerStatus.textContent = "";
+  providerDialog.showModal();
+});
+document.getElementById("closeProviderDialog").addEventListener("click", () => providerDialog.close());
+providerSelect.addEventListener("change", () => { modelInput.value = providerDefaults[providerSelect.value] || ""; });
+document.getElementById("testProviderBtn").addEventListener("click", async () => {
+  const provider = providerSelect.value, apiKey = apiKeyInput.value.trim(), model = modelInput.value.trim();
+  if (!apiKey) { providerStatus.textContent = "Enter an API key first."; return; }
+  providerStatus.textContent = "Testing connection…";
+  try {
+    const response = await fetch("/api/ai/providers/test", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider,apiKey,model}) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Connection test failed.");
+    providerStatus.textContent = "✓ " + data.message;
+  } catch (error) { providerStatus.textContent = "Connection failed: " + error.message; }
+});
+document.getElementById("saveProviderBtn").addEventListener("click", () => {
+  const key = apiKeyInput.value.trim();
+  if (!key) { providerStatus.textContent = "Enter an API key first."; return; }
+  connectedProvider = providerSelect.value;
+  providerApiKey = key;
+  providerModel = modelInput.value.trim() || providerDefaults[connectedProvider];
+  updateProviderLabel();
+  providerDialog.close();
+});
+
