@@ -85,7 +85,7 @@ button {
 
   border-radius: 9px;
 
-  background: #5865f2;
+  background: #d52b35;
 
   font-size: 13px;
   font-weight: 800;
@@ -211,7 +211,7 @@ nav {
 
   border-radius: 9px;
 
-  background: #5865f2;
+  background: #d52b35;
 
   color: white;
 
@@ -413,7 +413,7 @@ nav {
 }
 
 .ai-message-avatar {
-  background: #5865f2;
+  background: #d52b35;
   color: white;
 }
 
@@ -558,7 +558,7 @@ nav {
 }
 
 .chat-input-wrapper:focus-within {
-  border-color: #555762;
+  border-color: #a8323a;
 }
 
 #prompt {
@@ -602,7 +602,7 @@ nav {
 
   border-radius: 9px;
 
-  background: #5865f2;
+  background: #d52b35;
 
   color: white;
 
@@ -787,3 +787,21 @@ nav {
     padding-left: 13px;
   }
 }
+
+
+/* BUTCHERAI visual identity */
+:root { color-scheme: dark; }
+body { background: #090a0d; }
+.sidebar { background: #101115; border-right-color: #292a30; }
+.brand { letter-spacing: .12em; }
+.brand-icon, .ai-avatar, .ai-message-avatar, .send-btn { background: #d52b35; }
+.brand-icon { box-shadow: 0 0 22px rgba(213,43,53,.22); }
+.welcome-avatar { color: #f04450; border: 1px solid #4a252b; background: #1b1114; font-weight: 900; }
+.status-dot { background: #d52b35; box-shadow: 0 0 9px rgba(213,43,53,.6); }
+.nav-item.active { background: #291519; color: #fff; box-shadow: inset 2px 0 #d52b35; }
+.nav-item:hover { background: #211619; }
+.new-chat-btn:hover, .suggestion:hover { border-color: #713039; }
+.chat-input-wrapper:focus-within { border-color: #a8323a; box-shadow: 0 0 0 2px rgba(213,43,53,.08); }
+.creator-credit { padding: 18px 8px 4px; display: flex; flex-direction: column; gap: 5px; color: #777780; }
+.creator-credit strong { color: #c5c5cc; font-size: 10px; letter-spacing: .12em; }
+@media (max-width: 800px) { .creator-credit { display: none; } }
