@@ -17,50 +17,21 @@ app.use(
 
 app.use(express.json());
 
-// Frontend
+// Frontend static assets are served before the API routes.
 const publicDir = path.join(__dirname, "public");
 app.use(express.static(publicDir));
 
+// Load and mount modules before the frontend fallback route.
+// This ensures valid /api/* requests reach their module routers rather
+// than being swallowed by the single-page-app index.html fallback.
 const loader = new ModuleLoader();
+await loader.load();
+await loader.startAll();
+loader.mountRoutes(app);
 
-let bootPromise = null;
-let routesMounted = false;
-
-async function boot() {
-  if (bootPromise) {
-    return bootPromise;
-  }
-
-  bootPromise = (async () => {
-    try {
-      console.log("Starting BUTCHERAI backend...");
-
-      await loader.load();
-
-      console.log(
-        "Modules discovered:",
-        loader.list().map((module) => module.name)
-      );
-
-      await loader.startAll();
-
-      console.log("BUTCHERAI backend initialized successfully.");
-
-      return true;
-    } catch (error) {
-      console.error("FATAL BOOT ERROR:", error);
-
-      bootPromise = null;
-
-      throw error;
-    }
-  })();
-
-  return bootPromise;
-}
-
-// Health — deliberately independent of module boot
-app.get("/api/health", (req, res) => {
+// Health
+app.get("/api/health", (_req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json({
     status: "ok",
     service: "BUTCHERAI Backend",
@@ -70,7 +41,7 @@ app.get("/api/health", (req, res) => {
 });
 
 // API information
-app.get("/api", (req, res) => {
+app.get("/api", (_req, res) => {
   res.json({
     name: "BUTCHERAI Backend",
     status: "running",
@@ -79,41 +50,16 @@ app.get("/api", (req, res) => {
   });
 });
 
-// Initialize modules and mount their routes when an API request needs them
-app.use(async (req, res, next) => {
-  if (!req.path.startsWith("/api/")) {
-    return next();
-  }
-
-  if (
-    req.path === "/api/health" ||
-    req.path === "/api"
-  ) {
-    return next();
-  }
-
-  try {
-    await boot();
-
-    if (!routesMounted) {
-      loader.mountRoutes(app);
-      routesMounted = true;
-    }
-
-    next();
-  } catch (error) {
-    console.error("API INITIALIZATION ERROR:", error);
-
-    res.status(500).json({
-      success: false,
-      error: "BUTCHERAI backend failed to initialize.",
-      message: error.message,
-    });
-  }
+// Unknown API routes must return JSON, never the HTML app shell.
+app.use("/api", (_req, res) => {
+  res.status(404).json({
+    success: false,
+    error: "API route not found.",
+  });
 });
 
 // Frontend fallback
-app.get("*", (req, res) => {
+app.get("*", (_req, res) => {
   res.sendFile(path.join(publicDir, "index.html"));
 });
 
