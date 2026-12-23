@@ -1,9 +1,7 @@
 const promptInput = document.getElementById("prompt");
 const generateBtn = document.getElementById("generateBtn");
 const chatMessages = document.getElementById("chatMessages");
-const typingIndicator = document.getElementById("typingIndicator");
 const newChatBtn = document.getElementById("newChatBtn");
-const topNewChatBtn = document.getElementById("topNewChatBtn");
 let conversation = [];
 let connectedProvider = null;
 let providerApiKey = "";
@@ -15,43 +13,66 @@ const modelInput = document.getElementById("modelInput");
 const apiKeyInput = document.getElementById("apiKeyInput");
 const providerStatus = document.getElementById("providerStatus");
 const providerDefaults = { openai:"gpt-4.1-mini", anthropic:"claude-3-5-haiku-latest", google:"gemini-2.5-flash", openrouter:"openai/gpt-4.1-mini", deepseek:"deepseek-chat", xai:"grok-3-mini" };
-function updateProviderLabel() { document.getElementById("activeProviderLabel").textContent = connectedProvider ? `${connectedProvider.toUpperCase()} · ${providerModel}` : "No model connected"; }
+const planToggle = document.getElementById("planToggle");
+const sidebar = document.getElementById("sidebar");
+const menuBtn = document.getElementById("menuBtn");
+const welcome = document.getElementById("welcomeScreen");
+const sendIcon = generateBtn.innerHTML;
+let pending = null; // AbortController for the request in flight
+
+function updateProviderLabel() {
+  document.getElementById("activeProviderLabel").textContent = connectedProvider ? providerModel : "Connect model";
+  document.getElementById("providerSettingsBtn").classList.toggle("connected", Boolean(connectedProvider));
+}
+
+function setBusy(busy) {
+  generateBtn.innerHTML = busy ? '<span class="stop-square"></span>' : sendIcon;
+  generateBtn.setAttribute("aria-label", busy ? "Stop response" : "Send message");
+}
 
 async function sendMessage() {
   const prompt = promptInput.value.trim();
-  if (!prompt) return;
+  if (!prompt || pending) return;
+  const planning = planToggle.getAttribute("aria-pressed") === "true";
+  if (planning && !connectedProvider) { openProviderDialog(); return; }
+
   addMessage("user", prompt);
-  conversation.push({ role: "user", content: prompt });
+  const turn = { role: "user", content: prompt };
+  conversation.push(turn);
   promptInput.value = "";
   autoResize();
-  generateBtn.disabled = true;
-  showTyping();
+  const controller = pending = new AbortController();
+  setBusy(true);
+  const typing = addTyping();
   try {
-    const taskPrompt = buildConversationPrompt();
-    const operationalTask = /\\b(scan|audit|inspect|enumerate|check|diagnose|troubleshoot|configure|install|update|run|execute|test|monitor|secure|harden|analyse|analyze)\\b/i.test(prompt);
-    const endpoint = operationalTask ? "/api/ai/agent/plan" : "/api/ai/generate";
-    const response = await fetch(endpoint, {
+    const response = await fetch(planning ? "/api/ai/agent/plan" : "/api/ai/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: operationalTask ? prompt : taskPrompt, type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
+      signal: controller.signal,
+      body: JSON.stringify({ prompt: planning ? prompt : buildConversationPrompt(), type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || data.error || "Generation failed");
-    hideTyping();
-    let answer = data.content || "No response was returned.";
-    if (data.plan) {
-      const steps = data.plan.steps.map((step, index) => `${index + 1}. ${step.title} — ${step.description}${step.requiresApproval ? " [approval required]" : ""}`).join("\\n");
-      answer = `**Task plan: ${data.plan.summary}**\\n\\n${steps || "No steps were proposed."}\\n\\n${data.plan.missingInformation.length ? "Before proceeding, I need: " + data.plan.missingInformation.join("; ") + ".\\n\\n" : ""}${data.execution.message}`;
-    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.error || `Request failed (${response.status}).`);
+    const answer = data.plan ? formatPlan(data) : data.content || "No response was returned.";
+    if (controller !== pending) return;
     addMessage("ai", answer);
     conversation.push({ role: "assistant", content: answer });
   } catch (error) {
-    hideTyping();
-    addMessage("error", `Request failed.\n\n${error.message}`);
+    if (controller !== pending) return;
+    // Drop the unanswered turn so it is not resent, and let the person retry it.
+    conversation = conversation.filter(message => message !== turn);
+    if (!promptInput.value) { promptInput.value = prompt; autoResize(); }
+    addMessage("error", error.name === "AbortError" ? "Stopped." : error.message);
   } finally {
-    generateBtn.disabled = false;
-    promptInput.focus();
+    typing.remove();
+    if (controller === pending) { pending = null; setBusy(false); }
   }
+}
+
+function formatPlan({ plan, execution }) {
+  const steps = plan.steps.map((step, i) => `${i + 1}. **${step.title}**: ${step.description}${step.requiresApproval ? " (approval required)" : ""}${step.command ? "\n```\n" + step.command + "\n```" : ""}`).join("\n");
+  const missing = plan.missingInformation.length ? `\n\nBefore proceeding, I need: ${plan.missingInformation.join("; ")}.` : "";
+  return `**Task plan: ${plan.summary}**\n\n${steps || "No steps were proposed."}${missing}\n\n${execution.message}`;
 }
 
 function buildConversationPrompt() {
@@ -67,43 +88,56 @@ ${conversation.map(message => `${message.role === "user" ? "User" : "BUTCHERAI"}
 BUTCHERAI:`;
 }
 
-function addMessage(type, text) {
-  const welcome = document.getElementById("welcomeScreen");
-  if (welcome) welcome.remove();
-  const message = document.createElement("div");
-  message.className = `chat-message ${type}-message`;
-  const safe = escapeHtml(text);
-  if (type === "user") {
-    message.innerHTML = `<div class="message-avatar user-message-avatar">You</div><div class="message-content">${safe}</div>`;
-  } else if (type === "ai") {
-    message.innerHTML = `<div class="message-avatar ai-message-avatar">B</div><div class="message-content">${safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>")}</div>`;
-  } else {
-    message.innerHTML = `<div class="message-avatar error-message-avatar">!</div><div class="message-content">${safe}</div>`;
-  }
-  chatMessages.appendChild(message);
-  scrollToBottom();
+// All model text is escaped first; only the tags added here reach the DOM.
+function renderMarkdown(text) {
+  return text.split("```").map((part, i) => {
+    if (i % 2) return `<div class="code"><button type="button" class="copy">Copy</button><pre><code>${escapeHtml(part.replace(/^[\w+#.-]*\n/, "").replace(/\n$/, ""))}</code></pre></div>`;
+    return escapeHtml(part.trim())
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/^#{1,4} (.+)$/gm, "<strong>$1</strong>");
+  }).join("");
 }
 
-function showTyping() { typingIndicator.classList.remove("hidden"); scrollToBottom(); }
-function hideTyping() { typingIndicator.classList.add("hidden"); }
+function appendMessage(className, html) {
+  welcome.remove();
+  const message = document.createElement("div");
+  message.className = `chat-message ${className}`;
+  message.innerHTML = html;
+  chatMessages.appendChild(message);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return message;
+}
+
+function addMessage(type, text) {
+  return appendMessage(`${type}-message`, `<div class="message-content">${type === "ai" ? renderMarkdown(text) : escapeHtml(text)}</div>`);
+}
+
+function addTyping() {
+  return appendMessage("typing", '<span></span><span></span><span></span>');
+}
+
+chatMessages.addEventListener("click", async event => {
+  const button = event.target.closest(".copy");
+  if (!button) return;
+  try { await navigator.clipboard.writeText(button.nextElementSibling.textContent); button.textContent = "Copied"; }
+  catch { button.textContent = "Copy failed"; }
+});
 
 function newChat() {
+  pending?.abort();
+  pending = null;
+  setBusy(false);
   conversation = [];
-  chatMessages.innerHTML = `<div id="welcomeScreen" class="welcome-screen"><div class="welcome-avatar">B</div><h2>Enter the Cyber Lab.</h2><p>Your unified AI workspace for development, security research, analysis and controlled automation. Connect a model provider to get started.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me analyse and debug a software project.">⌘ Code analysis</button><button class="suggestion" data-prompt="Explain a cybersecurity concept in a safe, authorised lab context.">◇ Security research</button><button class="suggestion" data-prompt="Help me design a controlled test environment.">▦ Lab planning</button><button class="suggestion" data-prompt="Compare approaches for solving this technical problem.">⌁ Technical reasoning</button></div></div>`;
-  attachSuggestionEvents();
+  chatMessages.replaceChildren(welcome);
   promptInput.value = "";
   autoResize();
-  promptInput.focus();
+  setMenu(false);
 }
 
-function attachSuggestionEvents() {
-  document.querySelectorAll(".suggestion").forEach(button => {
-    button.addEventListener("click", () => {
-      promptInput.value = button.dataset.prompt;
-      autoResize();
-      promptInput.focus();
-    });
-  });
+function setMenu(open) {
+  sidebar.classList.toggle("open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
 }
 
 function autoResize() {
@@ -114,25 +148,25 @@ function autoResize() {
 function escapeHtml(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 }
-function scrollToBottom() {
-  setTimeout(() => { chatMessages.scrollTop = chatMessages.scrollHeight; }, 50);
-}
 
+const touchDevice = matchMedia("(pointer: coarse)");
 promptInput.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
+  // On phones Enter makes a new line; the send button sends.
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !touchDevice.matches) { event.preventDefault(); sendMessage(); }
 });
 promptInput.addEventListener("input", autoResize);
-generateBtn.addEventListener("click", sendMessage);
+generateBtn.addEventListener("click", () => pending ? pending.abort() : sendMessage());
 newChatBtn.addEventListener("click", newChat);
-topNewChatBtn.addEventListener("click", newChat);
-
-document.querySelectorAll(".nav-item").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
-    button.classList.add("active");
-  });
-});
-attachSuggestionEvents();
+menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+document.getElementById("scrim").addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", event => { if (event.key === "Escape") setMenu(false); });
+planToggle.addEventListener("click", () => planToggle.setAttribute("aria-pressed", String(planToggle.getAttribute("aria-pressed") !== "true")));
+document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => {
+  promptInput.value = button.dataset.prompt;
+  autoResize();
+  promptInput.focus();
+}));
+document.querySelectorAll(".nav-item").forEach(button => button.addEventListener("click", () => setMenu(false)));
 updateProviderLabel();
 
 function loadProviderForm(provider) {
@@ -142,11 +176,13 @@ function loadProviderForm(provider) {
   providerStatus.textContent = "";
 }
 
-document.getElementById("providerSettingsBtn").addEventListener("click", () => {
+function openProviderDialog() {
   providerSelect.value = connectedProvider || "openai";
   loadProviderForm(providerSelect.value);
   providerDialog.showModal();
-});
+}
+document.getElementById("providerSettingsBtn").addEventListener("click", openProviderDialog);
+document.querySelector('[data-page="settings"]').addEventListener("click", openProviderDialog);
 document.getElementById("closeProviderDialog").addEventListener("click", () => providerDialog.close());
 providerSelect.addEventListener("change", () => loadProviderForm(providerSelect.value));
 document.getElementById("testProviderBtn").addEventListener("click", async () => {
@@ -172,7 +208,8 @@ document.getElementById("clearProviderBtn").addEventListener("click", () => {
   }
   providerStatus.textContent = "Key cleared from this page session.";
 });
-document.getElementById("saveProviderBtn").addEventListener("click", () => {
+document.getElementById("providerForm").addEventListener("submit", event => {
+  event.preventDefault();
   const provider = providerSelect.value;
   const key = apiKeyInput.value.trim();
   if (!key) { providerStatus.textContent = "Enter an API key first."; return; }
@@ -194,8 +231,6 @@ function openDarkwebGuide() {
   if (darkwebDialog && !darkwebDialog.open) darkwebDialog.showModal();
 }
 darkwebNav?.addEventListener("click", () => {
-  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
-  darkwebNav.classList.add("active");
   openDarkwebGuide();
 });
 document.getElementById("closeDarkwebDialog")?.addEventListener("click", () => darkwebDialog.close());
@@ -223,8 +258,6 @@ async function openSecurityWorkbench() {
   }
 }
 securityNav?.addEventListener("click", () => {
-  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
-  securityNav.classList.add("active");
   openSecurityWorkbench();
 });
 document.getElementById("closeSecurityDialog")?.addEventListener("click", () => securityDialog.close());
