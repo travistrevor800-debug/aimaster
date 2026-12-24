@@ -25,5 +25,7 @@ jobs:
           node --check agentEngine.js
           node --check securityWorkbench.js
           node --check providerAdapters.js
+          node --check public/app.js
+          node --check public/labs.js
       - name: Run automated tests
         run: npm test

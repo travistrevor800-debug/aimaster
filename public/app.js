@@ -2,7 +2,14 @@ const promptInput = document.getElementById("prompt");
 const generateBtn = document.getElementById("generateBtn");
 const chatMessages = document.getElementById("chatMessages");
 const newChatBtn = document.getElementById("newChatBtn");
-let conversation = [];
+// The chat survives a refresh; API keys do not.
+function loadChat() {
+  try { return JSON.parse(localStorage.getItem("butcherai.chat") || "[]").filter(m => typeof m?.content === "string"); } catch { return []; }
+}
+function saveChat() {
+  try { localStorage.setItem("butcherai.chat", JSON.stringify(conversation.slice(-40))); } catch {}
+}
+let conversation = loadChat();
 let connectedProvider = null;
 let providerApiKey = "";
 let providerModel = "";
@@ -12,7 +19,7 @@ const providerSelect = document.getElementById("providerSelect");
 const modelInput = document.getElementById("modelInput");
 const apiKeyInput = document.getElementById("apiKeyInput");
 const providerStatus = document.getElementById("providerStatus");
-const providerDefaults = { openai:"gpt-4.1-mini", anthropic:"claude-3-5-haiku-latest", google:"gemini-2.5-flash", openrouter:"openai/gpt-4.1-mini", deepseek:"deepseek-chat", xai:"grok-3-mini" };
+const providerDefaults = { openai:"gpt-6-luna", anthropic:"claude-haiku-5-5", google:"gemini-3.8-flash", openrouter:"openai/gpt-6-luna", deepseek:"deepseek-flash", xai:"grok-3-mini" };
 const planToggle = document.getElementById("planToggle");
 const sidebar = document.getElementById("sidebar");
 const menuBtn = document.getElementById("menuBtn");
@@ -49,7 +56,7 @@ async function sendMessage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
-      body: JSON.stringify({ prompt: planning ? prompt : buildConversationPrompt(), type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
+      body: JSON.stringify({ prompt: planning ? prompt : memoryContext() + buildConversationPrompt(), type: "text", ...(connectedProvider ? { provider: connectedProvider, apiKey: providerApiKey, model: providerModel } : {}) })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.message || data.error || `Request failed (${response.status}).`);
@@ -57,6 +64,7 @@ async function sendMessage() {
     if (controller !== pending) return;
     addMessage("ai", answer);
     conversation.push({ role: "assistant", content: answer });
+    saveChat();
   } catch (error) {
     if (controller !== pending) return;
     // Drop the unanswered turn so it is not resent, and let the person retry it.
@@ -129,6 +137,8 @@ function newChat() {
   pending = null;
   setBusy(false);
   conversation = [];
+  saveChat();
+  showPage("chat");
   chatMessages.replaceChildren(welcome);
   promptInput.value = "";
   autoResize();
@@ -168,6 +178,7 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
 }));
 document.querySelectorAll(".nav-item").forEach(button => button.addEventListener("click", () => setMenu(false)));
 updateProviderLabel();
+if (conversation.length) conversation.forEach(m => addMessage(m.role === "user" ? "user" : "ai", m.content));
 
 function loadProviderForm(provider) {
   const saved = providerCredentials[provider];

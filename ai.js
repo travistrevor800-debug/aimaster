@@ -171,87 +171,10 @@ export default {
           });
         }
 
-        // =========================
-        // IMAGE
-        // =========================
-
-        if (type === "image") {
-          const response = await client.responses.create({
-            model: "gpt-5.6-luna",
-            input: prompt,
-            tools: [
-              {
-                type: "image_generation",
-              },
-            ],
-          });
-
-          const imageCall = response.output?.find(
-            (item) => item.type === "image_generation_call"
-          );
-
-          if (!imageCall?.result) {
-            return res.status(500).json({
-              success: false,
-              type: "image",
-              error: "Image generation returned no image.",
-            });
-          }
-
-          return res.json({
-            success: true,
-            type: "image",
-            content: `data:image/png;base64,${imageCall.result}`,
-          });
-        }
-
-        // =========================
-        // AUDIO / TEXT TO SPEECH
-        // =========================
-
-        if (type === "audio") {
-          const speech = await client.audio.speech.create({
-            model: "gpt-4o-mini-tts",
-            voice: "alloy",
-            input: prompt,
-            response_format: "mp3",
-          });
-
-          const audioBuffer = Buffer.from(
-            await speech.arrayBuffer()
-          );
-
-          return res.json({
-            success: true,
-            type: "audio",
-            content: `data:audio/mpeg;base64,${audioBuffer.toString(
-              "base64"
-            )}`,
-          });
-        }
-
-        // =========================
-        // VIDEO / SORA
-        // =========================
-
-        if (type === "video") {
-          const video = await client.videos.create({
-            model: "sora-2",
-            prompt,
-            seconds: "4",
-            size: "1280x720",
-          });
-
-          return res.json({
-            success: true,
-            type: "video",
-            status: video.status,
-            videoId: video.id,
-            progress: video.progress || 0,
-            message:
-              "Video generation started. Use the video status endpoint to check progress.",
-          });
-        }
+        return res.status(400).json({
+          success: false,
+          error: "This endpoint generates text only. Use /api/ai/image for images.",
+        });
 
       } catch (error) {
         console.error(
@@ -269,66 +192,28 @@ export default {
       }
     });
 
-    // =========================
-    // VIDEO STATUS
-    // =========================
-
-    router.get("/video/:videoId", async (req, res) => {
+    // Images are always billed to the caller's own key, never the server's.
+    router.post("/image", async (req, res) => {
+      const { prompt, apiKey, size = "1024x1024" } = req.body || {};
+      if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
+        return res.status(400).json({ success: false, error: "Describe the image in up to 4,000 characters." });
+      }
+      if (typeof apiKey !== "string" || apiKey.length < 8) {
+        return res.status(400).json({ success: false, error: "An OpenAI API key is required." });
+      }
+      if (!["1024x1024", "1024x1536", "1536x1024"].includes(size)) {
+        return res.status(400).json({ success: false, error: "Unsupported image size." });
+      }
       try {
-        const apiKey = process.env.OPENAI_API_KEY;
-
-        if (!apiKey) {
-          return res.status(503).json({
-            success: false,
-            error: "OPENAI_API_KEY is not configured on Vercel.",
-          });
-        }
-
-        const client = new OpenAI({
-          apiKey,
-        });
-
-        const video = await client.videos.retrieve(
-          req.params.videoId
-        );
-
-        let content = null;
-
-        // If completed, obtain the video content.
-        if (video.status === "completed") {
-          const response =
-            await client.videos.downloadContent(video.id);
-
-          const buffer = Buffer.from(
-            await response.arrayBuffer()
-          );
-
-          content = `data:video/mp4;base64,${buffer.toString(
-            "base64"
-          )}`;
-        }
-
-        return res.json({
-          success: true,
-          type: "video",
-          videoId: video.id,
-          status: video.status,
-          progress: video.progress || 0,
-          content,
-          error: video.error || null,
-        });
-
+        const client = new OpenAI({ apiKey });
+        // JPEG keeps the reply under Vercel's response size limit.
+        const image = await client.images.generate({ model: "gpt-image-2.6-flare", prompt, size, output_format: "jpeg", output_compression: 85 });
+        const data = image.data?.[0]?.b64_json;
+        if (!data) throw new Error("No image was returned.");
+        res.set("Cache-Control", "no-store");
+        return res.json({ success: true, content: `data:image/jpeg;base64,${data}` });
       } catch (error) {
-        console.error(
-          "[AI Workspace] Video status error:",
-          error
-        );
-
-        return res.status(500).json({
-          success: false,
-          error: "Failed to retrieve video status",
-          message: error?.message || "Unknown error",
-        });
+        return res.status(error.status || 500).json({ success: false, error: error.message || "Image generation failed." });
       }
     });
 

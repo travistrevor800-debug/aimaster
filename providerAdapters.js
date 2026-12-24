@@ -1,9 +1,9 @@
 const providers = {
-  openai: { label: "OpenAI", base: "https://api.openai.com/v1", model: "gpt-4.1-mini" },
-  anthropic: { label: "Anthropic Claude", base: "https://api.anthropic.com/v1", model: "claude-3-5-haiku-latest" },
-  google: { label: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-flash" },
-  openrouter: { label: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "openai/gpt-4.1-mini" },
-  deepseek: { label: "DeepSeek", base: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  openai: { label: "OpenAI", base: "https://api.openai.com/v1", model: "gpt-6-luna" },
+  anthropic: { label: "Anthropic Claude", base: "https://api.anthropic.com/v1", model: "claude-haiku-5-5" },
+  google: { label: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-3.8-flash" },
+  openrouter: { label: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "openai/gpt-6-luna" },
+  deepseek: { label: "DeepSeek", base: "https://api.deepseek.com/v1", model: "deepseek-flash" },
   xai: { label: "xAI Grok", base: "https://api.x.ai/v1", model: "grok-3-mini" }
 };
 
@@ -26,7 +26,7 @@ export async function generateWithProvider({ provider, apiKey, model, prompt }) 
     url = config.base + "/messages";
     headers["x-api-key"] = apiKey;
     headers["anthropic-version"] = "2023-06-01";
-    body = { model: selectedModel, max_tokens: 1200, messages: [{ role: "user", content: prompt }] };
+    body = { model: selectedModel, max_tokens: 4000, messages: [{ role: "user", content: prompt }] };
   } else if (provider === "google") {
     url = config.base + "/models/" + encodeURIComponent(selectedModel) + ":generateContent";
     headers["x-goog-api-key"] = apiKey;
@@ -34,7 +34,7 @@ export async function generateWithProvider({ provider, apiKey, model, prompt }) 
   } else {
     url = config.base + "/chat/completions";
     headers.Authorization = "Bearer " + apiKey;
-    body = { model: selectedModel, messages: [{ role: "user", content: prompt }], temperature: 0.4 };
+    body = { model: selectedModel, messages: [{ role: "user", content: prompt }] };
   }
 
   const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });

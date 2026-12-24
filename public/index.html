@@ -16,12 +16,16 @@
   <button id="newChatBtn" class="btn wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New session</button>
   <nav>
     <button class="nav-item active" data-page="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg> Chat</button>
+    <button class="nav-item" data-page="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> Dashboard</button>
+    <button class="nav-item" data-page="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Audio Lab</button>
+    <button class="nav-item" data-page="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg> Video Lab</button>
+    <button class="nav-item" data-page="images"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></svg> Image Lab</button>
+    <button class="nav-item" data-page="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 11l6-4M9 13l6 4"/></svg> Connectors</button>
+    <button class="nav-item" data-page="memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> Memory</button>
     <button class="nav-item" data-page="security"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Security Workbench</button>
     <button class="nav-item" data-page="darkweb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Dark Web Lab</button>
     <button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg> Model settings</button>
   </nav>
-  <p class="group">Coming later</p>
-  <ul class="soon"><li>Dashboard<em>Soon</em></li><li>Audio Lab<em>Soon</em></li><li>Video Lab<em>Soon</em></li><li>Image Lab<em>Soon</em></li><li>Connectors<em>Soon</em></li><li>Memory<em>Soon</em></li></ul>
 </aside>
 <main class="main">
   <header class="topbar">
@@ -29,6 +33,7 @@
     <h1>Cyber Lab</h1>
     <button id="providerSettingsBtn" class="model-pill"><span class="status-dot"></span><span id="activeProviderLabel">Connect model</span></button>
   </header>
+  <div class="view" data-view="chat">
   <section id="chatMessages" class="chat-messages" aria-live="polite">
     <div id="welcomeScreen" class="welcome">
       <span class="logo large">B</span>
@@ -52,6 +57,52 @@
     </div>
     <p class="footnote">Only test systems you own or are authorised to test.</p>
   </section>
+  </div>
+  <div class="view page hidden" data-view="dashboard"><div class="page-inner">
+<div id="statGrid" class="grid"></div>
+<div class="card"><h2>Next post</h2><p id="nextUp"></p><div class="row"><button class="btn" data-go="social">Open Connectors</button></div></div>
+<div class="card"><h2>Model</h2><p id="modelState"></p><div class="row"><button class="btn" data-go="chat">Open chat</button><button class="btn" data-go="video">Make a video</button></div></div>
+  </div></div>
+  <div class="view page hidden" data-view="audio"><div class="page-inner">
+<div class="card"><h2>Script</h2><textarea id="audioScript" rows="6" placeholder="Type your script, or a topic for the AI to write about"></textarea>
+<div class="row"><button id="writeScript" class="btn">Write with AI</button></div>
+<label>Voice<select id="voiceSelect"></select></label><label>Speed<input id="voiceRate" type="range" min="0.6" max="1.6" step="0.1" value="1"></label>
+<div class="row"><button id="speakBtn" class="btn primary">Read aloud</button><button id="stopSpeak" class="btn">Stop</button></div>
+<p class="muted">Read aloud uses your device's voices and cannot be downloaded. To get an audio file, record yourself below.</p></div>
+<div class="card"><h2>Voiceover</h2><div class="row"><button id="recordBtn" class="btn primary">Record</button><button id="saveRecording" class="btn hidden">Download</button></div><audio id="recording" class="hidden" controls></audio><p id="audioStatus" class="status" role="status"></p></div>
+  </div></div>
+  <div class="view page hidden" data-view="video"><div class="page-inner">
+<div class="card"><h2>Make a short video</h2><label>Pictures<input id="slideFiles" type="file" accept="image/*" multiple></label><p id="slideCount" class="muted"></p><div class="row"><button id="clearSlides" class="btn">Remove pictures</button></div>
+<label>Captions, one per slide<textarea id="captions" rows="4"></textarea></label>
+<label>Shape<select id="videoFormat"><option value="720x1280">Vertical (TikTok, Reels, Shorts)</option><option value="1280x720">Wide (YouTube)</option><option value="1080x1080">Square</option></select></label>
+<label>Seconds per slide<select id="slideSeconds"><option>2</option><option selected>3</option><option>5</option></select></label>
+<p id="voiceNote" class="muted">Record a voiceover in Audio Lab to add sound.</p>
+<div class="row"><button id="renderVideo" class="btn primary">Create video</button></div><p id="videoStatus" class="status" role="status"></p>
+<canvas id="videoCanvas" class="preview hidden"></canvas><video id="videoResult" class="preview hidden" controls playsinline></video>
+<div id="videoActions" class="row hidden"><button id="saveVideo" class="btn">Download</button><button id="videoToSocial" class="btn">Send to Connectors</button></div></div>
+  </div></div>
+  <div class="view page hidden" data-view="images"><div class="page-inner">
+<div class="card"><h2>Generate an image</h2><textarea id="imagePrompt" rows="4" placeholder="Describe the picture you want"></textarea>
+<label>Shape<select id="imageSize"><option value="1024x1024">Square</option><option value="1024x1536">Tall</option><option value="1536x1024">Wide</option></select></label>
+<div class="row"><button id="makeImage" class="btn primary">Generate</button></div><p class="muted">Uses your OpenAI key and is billed to your OpenAI account.</p><p id="imageStatus" class="status" role="status"></p>
+<img id="imageResult" class="preview hidden" alt="Generated image"><div id="imageActions" class="row hidden"><button id="saveImage" class="btn">Download</button><button id="imageToVideo" class="btn">Use in video</button></div></div>
+  </div></div>
+  <div class="view page hidden" data-view="social"><div class="page-inner">
+<div class="card"><h2>Write once</h2><textarea id="postText" rows="5" placeholder="What do you want to post?"></textarea>
+<div id="platformPicks" class="row"></div>
+<label>Picture or video<input id="attachFile" type="file" accept="image/*,video/*"></label><p id="attachNote" class="muted"></p>
+<div class="row"><button id="adaptBtn" class="btn">Adapt with AI</button><button id="shareBtn" class="btn primary">Share from phone</button></div>
+<label>Plan for later<input id="postWhen" type="datetime-local"></label><div class="row"><button id="planBtn" class="btn">Save and get reminder</button></div>
+<p id="socialStatus" class="status" role="status"></p><p class="muted">Nothing is posted automatically. You press Post inside each app.</p></div>
+<div id="variants"></div>
+<div class="card"><h2>Planned posts</h2><ul id="planList" class="list"></ul></div>
+<div class="card"><h2>YouTube trends</h2><label>YouTube Data API key (not saved)<input id="ytKey" type="password" autocomplete="off"></label><label>Country<select id="ytRegion"><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="NG">Nigeria</option><option value="ZA">South Africa</option><option value="US">United States</option><option value="GB">United Kingdom</option></select></label><div class="row"><button id="trendBtn" class="btn">Show trending</button></div><p id="trendStatus" class="status" role="status"></p><ol id="trendList"></ol></div>
+  </div></div>
+  <div class="view page hidden" data-view="memory"><div class="page-inner">
+<div class="card"><h2>What the AI should remember</h2><form id="noteForm"><textarea id="noteInput" rows="3" maxlength="500" placeholder="e.g. I make tech videos for a Kenyan audience"></textarea><div class="row"><button class="btn primary">Save note</button></div></form>
+<label class="check"><input id="useMemory" type="checkbox"> Use these notes in AI requests</label><ul id="noteList" class="list"></ul></div>
+<div class="card"><h2>Backup</h2><p class="muted">Notes, plans and chat stay in this browser only. API keys are never saved.</p><div class="row"><button id="exportData" class="btn">Download backup</button></div><label>Restore notes and plans<input id="importData" type="file" accept=".json,application/json"></label><p id="memoryStatus" class="status" role="status"></p></div>
+  </div></div>
 </main>
 </div>
 <dialog id="providerDialog" class="provider-dialog">
@@ -191,5 +242,6 @@
 <p class="security-note">A permission checkbox is your declaration, not independent verification. Only include findings supported by real evidence and testing performed within scope.</p>
 </dialog>
 <script src="/app.js"></script>
+<script src="/labs.js"></script>
 </body>
 </html>
