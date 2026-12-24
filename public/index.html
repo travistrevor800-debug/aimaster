@@ -72,7 +72,15 @@
 <div class="card"><h2>Voiceover</h2><div class="row"><button id="recordBtn" class="btn primary">Record</button><button id="saveRecording" class="btn hidden">Download</button></div><audio id="recording" class="hidden" controls></audio><p id="audioStatus" class="status" role="status"></p></div>
   </div></div>
   <div class="view page hidden" data-view="video"><div class="page-inner">
-<div class="card"><h2>Make a short video</h2><label>Pictures<input id="slideFiles" type="file" accept="image/*" multiple></label><p id="slideCount" class="muted"></p><div class="row"><button id="clearSlides" class="btn">Remove pictures</button></div>
+<div class="card"><h2>AI video from a prompt</h2><textarea id="aiPrompt" rows="4" placeholder="e.g. Drone shot over Nairobi at sunrise, cinematic, warm light"></textarea>
+<label>Shape<select id="aiAspect"><option value="9:16">Vertical</option><option value="16:9">Wide</option></select></label>
+<label>Quality<select id="aiResolution"><option value="720p">720p (cheapest)</option><option value="1080p">1080p HD</option><option value="4k">4K (upscaled)</option></select></label>
+<label>Google AI Studio key (not saved)<input id="aiKey" type="password" autocomplete="off"></label>
+<div class="row"><button id="aiMake" class="btn primary">Generate video</button></div>
+<p class="muted">Needs a Google key with billing turned on. There is no free tier: 4K costs about $0.21 per second of video, so roughly $2 for 10 seconds.</p>
+<p id="aiStatus" class="status" role="status"></p><video id="aiResult" class="preview hidden" controls playsinline></video>
+<div id="aiActions" class="row hidden"><button id="aiSave" class="btn">Download</button><button id="aiToSocial" class="btn">Send to Connectors</button></div></div>
+<div class="card"><h2>Slideshow from your pictures (free)</h2><label>Pictures<input id="slideFiles" type="file" accept="image/*" multiple></label><p id="slideCount" class="muted"></p><div class="row"><button id="clearSlides" class="btn">Remove pictures</button></div>
 <label>Captions, one per slide<textarea id="captions" rows="4"></textarea></label>
 <label>Shape<select id="videoFormat"><option value="720x1280">Vertical (TikTok, Reels, Shorts)</option><option value="1280x720">Wide (YouTube)</option><option value="1080x1080">Square</option></select></label>
 <label>Seconds per slide<select id="slideSeconds"><option>2</option><option selected>3</option><option>5</option></select></label>

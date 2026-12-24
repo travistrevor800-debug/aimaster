@@ -254,6 +254,54 @@ action("renderVideo", "videoStatus", async () => {
 $("saveVideo").addEventListener("click", () => download(video, video.name));
 $("videoToSocial").addEventListener("click", () => { attachment = video; $("attachNote").textContent = "Attached: " + video.name; showPage("social"); });
 
+/* ---------- AI video ---------- */
+// The browser calls Google directly: generation takes minutes and the files are too big to relay through Vercel.
+const GOOGLE = "https://generativelanguage.googleapis.com/v1beta";
+let aiVideo = null;
+async function google(path, key, options = {}) {
+  const response = await fetch(GOOGLE + path, { ...options, headers: { "x-goog-api-key": key, ...options.headers } });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error?.message || `Google request failed (${response.status}).`);
+  }
+  return response;
+}
+action("aiMake", "aiStatus", async () => {
+  const prompt = $("aiPrompt").value.trim(), key = $("aiKey").value.trim() || providerCredentials.google?.apiKey;
+  const resolution = $("aiResolution").value;
+  if (!prompt) throw new Error("Describe the video first.");
+  if (!key) throw new Error("Paste your Google AI Studio key.");
+  if (!confirm(`Google will charge your account for this ${resolution} video. Continue?`)) return "";
+  $("aiStatus").textContent = "Generating. This can take a few minutes; keep this screen open.";
+  const result = await (await google("/interactions", key, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gemini-omni-1.1-flash", input: prompt, response_format: { type: "video", aspect_ratio: $("aiAspect").value, resolution, delivery: "uri" } })
+  })).json();
+  const output = (result.steps || []).flatMap(step => step.content || []).find(part => part.type === "video");
+  if (!output) throw new Error("Google returned no video. The prompt may have been blocked.");
+  let blob;
+  if (output.data) {
+    blob = await (await fetch("data:video/mp4;base64," + output.data)).blob();
+  } else {
+    const id = output.uri?.match(/files\/([^:/?]+)/)?.[1];
+    if (!id) throw new Error("Google returned a video link this app does not understand.");
+    for (let attempt = 0; ; attempt++) {
+      const { state } = await (await google("/files/" + id, key)).json();
+      if (state === "ACTIVE") break;
+      if (state === "FAILED" || attempt >= 120) throw new Error("Google could not finish the video.");
+      await new Promise(resolve => setTimeout(resolve, 5000));
+    }
+    blob = await (await google(`/files/${id}:download?alt=media`, key)).blob();
+  }
+  aiVideo = new File([blob], "butcherai-ai-video.mp4", { type: "video/mp4" });
+  $("aiResult").src = URL.createObjectURL(aiVideo);
+  ["aiResult", "aiActions"].forEach(element => $(element).classList.remove("hidden"));
+  return "Video ready. Download it now, or it is lost when you close the page.";
+});
+$("aiSave").addEventListener("click", () => download(aiVideo, aiVideo.name));
+$("aiToSocial").addEventListener("click", () => { attachment = aiVideo; $("attachNote").textContent = "Attached: " + aiVideo.name; showPage("social"); });
+
 /* ---------- Connectors (social) ---------- */
 const platforms = {
   x: { name: "X", limit: 280, url: t => "https://x.com/intent/post?text=" + encodeURIComponent(t) },
