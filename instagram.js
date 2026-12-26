@@ -11,7 +11,7 @@ function getRequiredEnv(name) {
   }
   return value;
 }
-export function getAuthUrl() {
+export function getAuthUrl({ state } = {}) {
   const clientId = getRequiredEnv("INSTAGRAM_CLIENT_ID");
   const redirectUri = getRequiredEnv("INSTAGRAM_REDIRECT_URI");
   const params = new URLSearchParams({
@@ -20,6 +20,7 @@ export function getAuthUrl() {
     response_type: "code",
     scope: INSTAGRAM_SCOPES.join(","),
   });
+  if (state) params.set("state", state);
   return `${INSTAGRAM_AUTH_URL}?${params.toString()}`;
 }
 export async function handleCallback(code) {
