@@ -9,7 +9,7 @@ function getRequiredEnv(name) {
   }
   return value;
 }
-export function getAuthUrl() {
+export function getAuthUrl({ state } = {}) {
   const clientId = getRequiredEnv("YOUTUBE_CLIENT_ID");
   const redirectUri = getRequiredEnv("YOUTUBE_REDIRECT_URI");
   const params = new URLSearchParams({
@@ -20,6 +20,7 @@ export function getAuthUrl() {
     prompt: "consent",
     scope: YOUTUBE_SCOPES.join(" "),
   });
+  if (state) params.set("state", state);
   return `${YOUTUBE_AUTH_URL}?${params.toString()}`;
 }
 export async function handleCallback(code) {

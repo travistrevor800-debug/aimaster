@@ -15,14 +15,28 @@ function getRequiredEnv(name) {
   }
   return value;
 }
-export function getAuthUrl() {
+// X requires OAuth 2.0 with PKCE. The caller (socialSync) generates a fresh
+// state + code challenge per connection attempt and keeps the verifier.
+export function getAuthUrl({ state, codeChallenge } = {}) {
   const clientId = getRequiredEnv("X_CLIENT_ID");
   const redirectUri = getRequiredEnv("X_REDIRECT_URI");
-  throw new Error(
-    "X OAuth requires a per-user PKCE code verifier and challenge. Use the X OAuth flow before generating the authorization URL."
-  );
+  if (!state || !codeChallenge) {
+    throw new Error(
+      "X OAuth requires a state value and a PKCE code challenge."
+    );
+  }
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: X_SCOPES.join(" "),
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
+  });
+  return `${X_AUTH_URL}?${params.toString()}`;
 }
-export async function handleCallback(code) {
+export async function handleCallback(code, { codeVerifier } = {}) {
   if (!code || typeof code !== "string") {
     throw new Error(
       "X OAuth authorization code is required"
@@ -30,7 +44,9 @@ export async function handleCallback(code) {
   }
   const clientId = getRequiredEnv("X_CLIENT_ID");
   const redirectUri = getRequiredEnv("X_REDIRECT_URI");
-  const codeVerifier = getRequiredEnv("X_CODE_VERIFIER");
+  if (!codeVerifier || typeof codeVerifier !== "string") {
+    throw new Error("X OAuth requires the PKCE code verifier for this login attempt");
+  }
   const response = await fetch(X_TOKEN_URL, {
     method: "POST",
     headers: {

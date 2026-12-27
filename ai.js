@@ -4,6 +4,9 @@ import eventBus from "./eventBus.js";
 import { providerCatalog, generateWithProvider } from "./providerAdapters.js";
 import { assessTask, buildPlannerPrompt, parseTaskPlan } from "./agentEngine.js";
 import { securityToolCatalog, buildSecurityReport } from "./securityWorkbench.js";
+import { createRateLimiter, redactSecrets } from "./guards.js";
+
+const MAX_PROMPT_LENGTH = 32_000;
 
 export default {
   name: "AI Workspace",
@@ -18,6 +21,9 @@ export default {
 
   routes() {
     const router = Router();
+    // Provider tests, planning and generation spend the caller's (or the server's)
+    // credits, so cap how fast any one client can use them.
+    const modelLimit = createRateLimiter({ windowMs: 60_000, max: 40 });
 
     router.get("/security/tools", (_req, res) => {
       res.set("Cache-Control", "no-store");
@@ -39,7 +45,7 @@ export default {
       res.json({ success: true, providers: providerCatalog() });
     });
 
-    router.post("/agent/plan", async (req, res) => {
+    router.post("/agent/plan", modelLimit, async (req, res) => {
       try {
         const { prompt, provider, apiKey, model } = req.body || {};
         const assessment = assessTask(prompt);
@@ -63,24 +69,24 @@ export default {
           execution: { available: false, message: "No command has been executed. A separately authenticated, isolated lab runner must be connected before execution is enabled." }
         });
       } catch (error) {
-        return res.status(error.status || 400).json({ success: false, error: error.message || "Task planning failed." });
+        return res.status(error.status || 400).json({ success: false, error: redactSecrets(error.message) || "Task planning failed." });
       }
     });
 
-    router.post("/providers/test", async (req, res) => {
+    router.post("/providers/test", modelLimit, async (req, res) => {
       try {
         const { provider, apiKey, model } = req.body || {};
         const result = await generateWithProvider({ provider, apiKey, model, prompt: "Reply with exactly: BUTCHERAI connection successful." });
         res.set("Cache-Control", "no-store");
         return res.json({ success: true, provider: result.provider, model: result.model, message: "Connection successful." });
       } catch (error) {
-        return res.status(error.status || 400).json({ success: false, error: error.message || "Connection test failed." });
+        return res.status(error.status || 400).json({ success: false, error: redactSecrets(error.message) || "Connection test failed." });
       }
     });
 
-    router.post("/generate", async (req, res) => {
+    router.post("/generate", modelLimit, async (req, res) => {
       try {
-        const { prompt, type = "text", provider, apiKey: providerApiKey, model } = req.body;
+        const { prompt, type = "text", provider, apiKey: providerApiKey, model } = req.body || {};
 
         // =========================
         // VALIDATION
@@ -90,6 +96,13 @@ export default {
           return res.status(400).json({
             success: false,
             error: "prompt is required",
+          });
+        }
+
+        if (prompt.length > MAX_PROMPT_LENGTH) {
+          return res.status(413).json({
+            success: false,
+            error: `prompt must be ${MAX_PROMPT_LENGTH} characters or fewer`,
           });
         }
 
@@ -185,7 +198,7 @@ export default {
         return res.status(500).json({
           success: false,
           error: "AI generation failed",
-          message: error?.message || "Unknown error",
+          message: redactSecrets(error?.message || "Unknown error"),
           code: error?.code || null,
           status: error?.status || null,
         });
@@ -193,7 +206,7 @@ export default {
     });
 
     // Images are always billed to the caller's own key, never the server's.
-    router.post("/image", async (req, res) => {
+    router.post("/image", modelLimit, async (req, res) => {
       const { prompt, apiKey, size = "1024x1024" } = req.body || {};
       if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
         return res.status(400).json({ success: false, error: "Describe the image in up to 4,000 characters." });
@@ -213,7 +226,7 @@ export default {
         res.set("Cache-Control", "no-store");
         return res.json({ success: true, content: `data:image/jpeg;base64,${data}` });
       } catch (error) {
-        return res.status(error.status || 500).json({ success: false, error: error.message || "Image generation failed." });
+        return res.status(error.status || 500).json({ success: false, error: redactSecrets(error.message) || "Image generation failed." });
       }
     });
 

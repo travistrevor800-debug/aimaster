@@ -27,3 +27,28 @@ export async function post(content) {}    // publishes content, returns { succes
 then Instagram/TikTok once you're ready to go through platform review.
 Treat trend detection for IG/TikTok as a manual or third-party-fed input
 until you have a reliable API source.
+
+---
+
+## Server configuration (Social Sync)
+
+| Variable | Purpose |
+| --- | --- |
+| `SOCIAL_SYNC_API_KEY` | Secret required (`x-api-key` header or `Authorization: Bearer`) for `POST /post`, `DELETE /queue/:id`, `POST /process` and `DELETE /connect/:platform`. **If unset in production these routes refuse all requests.** |
+| `SOCIAL_SYNC_WORKER=1` | Start the background publisher on a long-lived server. Leave unset on serverless hosts and call `POST /api/social-sync/process` from a cron job instead. |
+| `TRUST_PROXY` | Number of proxy hops to trust for client IPs (defaults to `1` on Vercel/Render). Needed for correct per-IP rate limits. |
+| `FRONTEND_URL` | Allowed CORS origin (defaults to `*`). |
+| `<PLATFORM>_CLIENT_ID` / `_CLIENT_SECRET` / `_REDIRECT_URI` | OAuth credentials (`TIKTOK_CLIENT_KEY` for TikTok). `X` needs only `X_CLIENT_ID` and `X_REDIRECT_URI` (PKCE). |
+
+### OAuth flow
+
+1. `GET /api/social-sync/connect/:platform` returns `{ authUrl, state }`. Every attempt gets a random single-use `state` (10 minute expiry); X also gets a PKCE challenge.
+2. The platform redirects the user to your `*_REDIRECT_URI`, which should forward `code` and `state` to `GET /api/social-sync/callback/:platform`.
+3. The server validates `state`, exchanges the code and keeps the tokens in server memory. Tokens are never returned by any route.
+
+> Token storage is in memory and publishing is still stubbed: **no post is published yet**. Persist tokens (encrypted) and the job queue in a database before enabling real publishing on a multi-instance or serverless deployment.
+
+### Posting
+
+`POST /api/social-sync/post` with `{ "platforms": ["x"], "content": "...", "scheduledFor": "2027-01-05T09:00:00Z" }`.
+Content is cleaned of control/bidi characters and checked against per-platform length limits. Failed platforms retry with exponential backoff (3 attempts), time out after 20 s, and a platform that already succeeded is never re-posted.

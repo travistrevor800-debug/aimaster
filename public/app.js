@@ -80,7 +80,9 @@ async function sendMessage() {
 function formatPlan({ plan, execution }) {
   const steps = plan.steps.map((step, i) => `${i + 1}. **${step.title}**: ${step.description}${step.requiresApproval ? " (approval required)" : ""}${step.command ? "\n```\n" + step.command + "\n```" : ""}`).join("\n");
   const missing = plan.missingInformation.length ? `\n\nBefore proceeding, I need: ${plan.missingInformation.join("; ")}.` : "";
-  return `**Task plan: ${plan.summary}**\n\n${steps || "No steps were proposed."}${missing}\n\n${execution.message}`;
+  const risk = plan.riskLevel ? `\n\n**Risk level: ${plan.riskLevel}**` : "";
+  const warnings = plan.warnings?.length ? `\n\n**Warnings**\n${plan.warnings.map(w => "- " + w).join("\n")}` : "";
+  return `**Task plan: ${plan.summary}**${risk}\n\n${steps || "No steps were proposed."}${warnings}${missing}\n\n${execution.message}`;
 }
 
 function buildConversationPrompt() {

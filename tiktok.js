@@ -13,7 +13,7 @@ function getRequiredEnv(name) {
   }
   return value;
 }
-export function getAuthUrl() {
+export function getAuthUrl({ state } = {}) {
   const clientKey = getRequiredEnv("TIKTOK_CLIENT_KEY");
   const redirectUri = getRequiredEnv("TIKTOK_REDIRECT_URI");
   const params = new URLSearchParams({
@@ -22,6 +22,7 @@ export function getAuthUrl() {
     scope: TIKTOK_SCOPES.join(","),
     redirect_uri: redirectUri,
   });
+  if (state) params.set("state", state);
   return `${TIKTOK_AUTH_URL}?${params.toString()}`;
 }
 export async function handleCallback(code) {
