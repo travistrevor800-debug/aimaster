@@ -141,6 +141,22 @@ app.get("/admin", async (req, res) => {
 });
 
 const publicDir = path.join(__dirname, "public");
+
+// Public authentication entry point.
+app.get("/login", (_req, res) => res.sendFile(path.join(publicDir, "login.html")));
+
+// Protect the main workspace before static middleware can serve index.html.
+app.use(async (req, res, next) => {
+  if (req.path !== "/" && req.path !== "/index.html") return next();
+  try {
+    const session = await neonSession(req);
+    if (!session) return res.redirect("/login");
+    return next();
+  } catch {
+    return res.redirect("/login");
+  }
+});
+
 app.use(express.static(publicDir));
 
 const loader = new ModuleLoader();
