@@ -168,9 +168,14 @@ app.use(async (req, res, next) => {
 app.use(express.static(publicDir));
 
 const loader = new ModuleLoader();
-await loader.load();
-await loader.startAll();
-loader.mountRoutes(app);
+try {
+  await loader.load();
+  await loader.startAll();
+  loader.mountRoutes(app);
+} catch (error) {
+  // Keep the web app and authentication routes available if an optional module fails.
+  console.error("[Module startup] Optional module initialization failed:", error?.message);
+}
 
 app.get("/api/health", (_req, res) => {
   res.set("Cache-Control", "no-store");
