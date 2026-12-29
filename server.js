@@ -41,7 +41,7 @@ app.use((_req, res, next) => {
 app.use(cors({ origin: process.env.FRONTEND_URL || "*" }));
 app.use(express.json({ limit: "256kb" }));
 
-const authBase = () => String(process.env.NEON_AUTH_BASE_URL || "").replace(/\\/$/, "");
+const authBase = () => { const value = String(process.env.NEON_AUTH_BASE_URL || ""); return value.endsWith("/") ? value.slice(0, -1) : value; };
 const database = () => neon(process.env.DATABASE_URL);
 const currentOrigin = (req) => req.get("origin") || `${req.protocol}://${req.get("host")}`;
 
@@ -69,7 +69,7 @@ function isOwner(session) {
 app.all("/api/auth/*", async (req, res) => {
   const base = authBase();
   if (!base) return res.status(503).json({ message: "Authentication is not configured on the server." });
-  const endpoint = req.path.replace(/^\\/api\\/auth\\//, "");
+  const endpoint = req.path.startsWith("/api/auth/") ? req.path.slice(10) : "";
   if (!/^[a-zA-Z0-9/_-]{1,120}$/.test(endpoint)) return res.status(400).json({ message: "Invalid authentication route." });
   if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return res.sendStatus(405);
   try {
