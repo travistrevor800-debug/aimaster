@@ -52,13 +52,13 @@ export function mountAdminRoutes(app, neonSession, isOwner) {
 
   app.use("/api", (req, res, next) => {
     if (/^\/(auth|session|admin|health)(\/|$)/.test(req.path)) return next();
-    res.on("finish", async () => {
-      try {
-        const session = await neonSession(req);
-        if (!session?.user?.id) return;
-        await db().query("INSERT INTO public.usage_events (user_id,user_email,event_type,route,status_code) VALUES ($1,$2,$3,$4,$5)", [session.user.id,session.user.email || "","api_request",req.path.slice(0,300),res.statusCode]);
-      } catch (error) { console.error("[Usage log]", error?.message); }
-    });
-    next();
+    neonSession(req).then(session => {
+      if (!session?.user?.id) return res.status(401).json({ message: "Please sign in to use BUTCHERAI." });
+      res.on("finish", async () => {
+        try { await db().query("INSERT INTO public.usage_events (user_id,user_email,event_type,route,status_code) VALUES ($1,$2,$3,$4,$5)", [session.user.id,session.user.email || "","api_request",req.path.slice(0,300),res.statusCode]); }
+        catch (error) { console.error("[Usage log]", error?.message); }
+      });
+      next();
+    }).catch(() => res.status(401).json({ message: "Please sign in to use BUTCHERAI." }));
   });
 }
