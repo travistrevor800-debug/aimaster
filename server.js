@@ -3,6 +3,8 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import ModuleLoader from "./moduleLoader.js";
+import { neon } from "@neondatabase/serverless";
+import { mountAdminRoutes } from "./adminRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,6 +42,7 @@ app.use(cors({ origin: process.env.FRONTEND_URL || "*" }));
 app.use(express.json({ limit: "256kb" }));
 
 const authBase = () => String(process.env.NEON_AUTH_BASE_URL || "").replace(/\\/$/, "");
+const database = () => neon(process.env.DATABASE_URL);
 const currentOrigin = (req) => req.get("origin") || `${req.protocol}://${req.get("host")}`;
 
 async function neonSession(req) {
@@ -51,7 +54,10 @@ async function neonSession(req) {
   });
   if (!response.ok) return null;
   const data = await response.json().catch(() => null);
-  return data?.user ? data : null;
+  if (!data?.user) return null;
+  try { const rows = await database().query('SELECT banned FROM neon_auth."user" WHERE id = $1 LIMIT 1', [data.user.id]); if (rows[0]?.banned) return null; }
+  catch (error) { console.error("[Session status]", error?.message); return null; }
+  return data;
 }
 
 function isOwner(session) {
@@ -139,6 +145,8 @@ app.get("/admin", async (req, res) => {
     return res.status(503).send("Could not verify your administrator session. Please retry.");
   }
 });
+
+mountAdminRoutes(app, neonSession, isOwner);
 
 const publicDir = path.join(__dirname, "public");
 
