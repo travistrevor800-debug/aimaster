@@ -52,7 +52,7 @@ export default {
         success: true,
         provider: "runpod",
         model: "Wan 2.2",
-        integration: " 준비".trim() === "준비" ? "ready" : "ready",
+        integration: runpodConfigured && adminConfigured ? "configured" : "awaiting-credentials",
         runpodConfigured,
         adminControlConfigured: adminConfigured,
         hostingEnabled: false,
