@@ -54,7 +54,7 @@ async function neonSession(req) {
   });
   if (!response.ok) return null;
   const data = await response.json().catch(() => null);
-  if (!data?.user) return null;
+  if (!data?.user || data.user.emailVerified !== true) return null;
   try { const rows = await database().query('SELECT banned FROM neon_auth."user" WHERE id = $1 LIMIT 1', [data.user.id]); if (rows[0]?.banned) return null; }
   catch (error) { console.error("[Session status]", error?.message); return null; }
   return data;
