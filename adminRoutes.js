@@ -42,7 +42,7 @@ export function mountAdminRoutes(app, neonSession, isOwner) {
       if (!await owner(req, res)) return;
       const sql = db();
       const [summary, events, topUsers] = await Promise.all([
-        sql.query("SELECT COUNT(*)::int AS total_events,COUNT(DISTINCT user_id)::int AS active_users,COUNT(*) FILTER (WHERE created_at >= NOW()-INTERVAL '24 hours')::int AS events_24h,COUNT(DISTINCT user_id) FILTER (WHERE created_at >= NOW()-INTERVAL '24 hours')::int AS active_users_24h FROM public.usage_events"),
+        sql.query("SELECT COUNT(*)::int AS total_events,COUNT(DISTINCT user_id) FILTER (WHERE created_at >= NOW()-INTERVAL '30 days')::int AS active_users,COUNT(*) FILTER (WHERE created_at >= NOW()-INTERVAL '24 hours')::int AS events_24h,COUNT(DISTINCT user_id) FILTER (WHERE created_at >= NOW()-INTERVAL '24 hours')::int AS active_users_24h FROM public.usage_events"),
         sql.query("SELECT user_email,event_type,route,provider,model,status_code,created_at FROM public.usage_events ORDER BY created_at DESC LIMIT 100"),
         sql.query("SELECT user_email,COUNT(*)::int AS events FROM public.usage_events WHERE created_at >= NOW()-INTERVAL '30 days' GROUP BY user_email ORDER BY events DESC LIMIT 10")
       ]);
