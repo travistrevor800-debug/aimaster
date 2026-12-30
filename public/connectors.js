@@ -59,6 +59,13 @@ async function loadGitHubRepositories() {
       $("githubRepoList").innerHTML = '<p class="muted">No repositories were returned for this account.</p>';
       return;
     }
+    const select = $("githubRepoSelect");
+    if (select) {
+      const selected = select.value;
+      select.replaceChildren(new Option("Choose a repository…", ""));
+      for (const repo of data.repositories) select.add(new Option(repo.fullName, repo.fullName));
+      if (data.repositories.some(repo => repo.fullName === selected)) select.value = selected;
+    }
     for (const repo of data.repositories) {
       const item = document.createElement("a");
       item.className = "repo-item";
@@ -208,3 +215,54 @@ window.openProjectBuilderFromPrompt = prompt => {
   showPage("apps");
   $("githubProjectBrief").focus();
 };
+
+
+let loadedGitHubFile = null;
+function setGitHubFileStatus(message, ok = false) {
+  const node = $("githubFileStatus");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("ok", ok);
+}
+
+$("githubReadFileBtn")?.addEventListener("click", async () => {
+  const fullName = $("githubRepoSelect").value;
+  const filePath = $("githubFilePath").value.trim();
+  if (!fullName || !filePath) { setGitHubFileStatus("Choose a repository and enter a file path."); return; }
+  const [owner, repo] = fullName.split("/");
+  const button = $("githubReadFileBtn");
+  button.disabled = true;
+  setGitHubFileStatus("Reading file from GitHub…");
+  try {
+    const result = await connectorApi(`/api/connectors/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents?path=${encodeURIComponent(filePath)}`);
+    if (Array.isArray(result.content) || typeof result.content?.content !== "string") throw new Error("That path is a directory, binary file, or unsupported format. Enter a text file path.");
+    $("githubFileEditor").value = result.content.content;
+    $("githubSaveFileBtn").disabled = false;
+    loadedGitHubFile = { fullName, path: result.content.path, sha: result.content.sha };
+    setGitHubFileStatus(`Loaded ${result.content.path} from GitHub.`, true);
+  } catch (error) {
+    loadedGitHubFile = null;
+    $("githubSaveFileBtn").disabled = true;
+    setGitHubFileStatus(error.message);
+  } finally { button.disabled = false; }
+});
+
+$("githubSaveFileBtn")?.addEventListener("click", async () => {
+  if (!loadedGitHubFile) { setGitHubFileStatus("Read a file before saving."); return; }
+  if (!confirm(`Commit changes to ${loadedGitHubFile.fullName}/${loadedGitHubFile.path}?`)) return;
+  const [owner, repo] = loadedGitHubFile.fullName.split("/");
+  const button = $("githubSaveFileBtn");
+  button.disabled = true;
+  setGitHubFileStatus("Committing file changes…");
+  try {
+    const result = await connectorApi(`/api/connectors/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents`, {
+      method: "PUT",
+      body: JSON.stringify({ path: loadedGitHubFile.path, content: $("githubFileEditor").value, message: `BUTCHERAI: update ${loadedGitHubFile.path}` })
+    });
+    setGitHubFileStatus(`Saved and committed ${result.path} to GitHub.`, true);
+    const refreshed = await connectorApi(`/api/connectors/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents?path=${encodeURIComponent(loadedGitHubFile.path)}`);
+    if (refreshed.content?.sha) loadedGitHubFile.sha = refreshed.content.sha;
+  } catch (error) {
+    setGitHubFileStatus(error.message);
+  } finally { button.disabled = false; }
+});
