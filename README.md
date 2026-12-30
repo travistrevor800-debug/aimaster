@@ -52,3 +52,21 @@ until you have a reliable API source.
 
 `POST /api/social-sync/post` with `{ "platforms": ["x"], "content": "...", "scheduledFor": "2027-01-05T09:00:00Z" }`.
 Content is cleaned of control/bidi characters and checked against per-platform length limits. Failed platforms retry with exponential backoff (3 attempts), time out after 20 s, and a platform that already succeeded is never re-posted.
+
+
+## BUTCHERAI app connectors
+
+The Connected apps workspace currently supports GitHub OAuth. A signed-in user can authorize GitHub, list accessible repositories, read repository files, create repositories, and commit files. GitHub tokens are encrypted with AES-256-GCM before being stored in Neon; OAuth state is stored in Neon and is single-use and time-limited.
+
+Configure a GitHub OAuth App with this exact callback URL:
+
+`https://aimaster-pink.vercel.app/api/connectors/github/callback`
+
+Then set these Vercel environment variables for Production, Preview, and Development:
+
+- `GITHUB_CLIENT_ID` — OAuth App client ID.
+- `GITHUB_CLIENT_SECRET` — OAuth App client secret.
+- `GITHUB_REDIRECT_URI` — the callback URL above.
+- `CONNECTOR_ENCRYPTION_KEY` — a stable 32-byte base64url key. Do not rotate it unless all stored GitHub connections are intentionally being disconnected/re-authorized.
+
+The GitHub OAuth flow requests `repo`, `read:user`, and `user:email` scopes. Users approve access at GitHub and can revoke it from their GitHub account settings. Repository creation and file commits require a deliberate confirmation in the project builder. The first connector is GitHub; additional providers need their own OAuth/API adapter and scoped permission review before being enabled.
