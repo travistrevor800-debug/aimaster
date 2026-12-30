@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0c0d10">
 <meta name="description" content="BUTCHERAI Cyber Lab: AI workspace and controlled security research.">
 <title>BUTCHERAI Cyber Lab</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -21,6 +22,7 @@
     <button class="nav-item" data-page="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg> Video Lab</button>
     <button class="nav-item" data-page="images"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></svg> Image Lab</button>
     <button class="nav-item" data-page="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 11l6-4M9 13l6 4"/></svg> Connectors</button>
+    <button class="nav-item" data-page="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M5 7h14a2 2 0 0 1 2 2v10H3V9a2 2 0 0 1 2-2zM9 12h6"/></svg> Connected apps</button>
     <button class="nav-item" data-page="memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> Memory</button>
     <button class="nav-item" data-page="security"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Security Workbench</button>
     <button class="nav-item" data-page="darkweb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Dark Web Lab</button>
@@ -110,6 +112,32 @@
 <div id="variants"></div>
 <div class="card"><h2>Planned posts</h2><ul id="planList" class="list"></ul></div>
 <div class="card"><h2>YouTube trends</h2><label>YouTube Data API key (not saved)<input id="ytKey" type="password" autocomplete="off"></label><label>Country<select id="ytRegion"><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="NG">Nigeria</option><option value="ZA">South Africa</option><option value="US">United States</option><option value="GB">United Kingdom</option></select></label><div class="row"><button id="trendBtn" class="btn">Show trending</button></div><p id="trendStatus" class="status" role="status"></p><ol id="trendList"></ol></div>
+  </div></div>
+  <div class="view page hidden" data-view="apps"><div class="page-inner">
+    <div class="card connector-card">
+      <div class="connector-heading"><div><p class="eyebrow">AUTHORISED INTEGRATIONS</p><h2>Connect your apps</h2><p class="muted">Give BUTCHERAI access to selected services. Each connection is tied to your account and can be revoked.</p></div><span id="githubStatus" class="connector-status">Checking…</span></div>
+      <div class="connector-provider">
+        <div class="connector-brand"><span class="github-mark">GH</span><div><strong>GitHub</strong><small id="githubAccount">Repository and code access</small></div></div>
+        <div class="row"><a id="githubConnectBtn" class="btn primary" href="/api/connectors/github/connect">Connect GitHub</a><button id="githubDisconnectBtn" class="btn hidden" type="button">Disconnect</button><button id="githubRefreshBtn" class="btn" type="button">Refresh repositories</button></div>
+        <p class="muted">Requests repository read/write access so BUTCHERAI can inspect code, create repositories, and commit files. GitHub displays the exact permissions before you approve.</p>
+      </div>
+      <p id="connectorStatus" class="status" role="status"></p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">PROJECT BUILDER</p><h2>Create a project on GitHub</h2>
+      <p class="muted">Describe what you want to build. BUTCHERAI drafts a starter file set first; nothing is created until you press the confirmation button.</p>
+      <form id="githubProjectForm">
+        <label for="githubProjectName">Repository name</label><input id="githubProjectName" required maxlength="100" pattern="[A-Za-z0-9_.-]+" placeholder="my-new-project">
+        <label for="githubProjectBrief">Project brief</label><textarea id="githubProjectBrief" rows="5" required maxlength="4000" placeholder="Describe the app, its features, preferred stack and what it should do."></textarea>
+        <label class="check"><input id="githubProjectPrivate" type="checkbox" checked> Create as a private repository</label>
+        <div class="row"><button id="githubGenerateBtn" class="btn" type="button">Generate starter files</button><button id="githubCreateBtn" class="btn primary" type="submit" disabled>Create repository and commit files</button></div>
+      </form>
+      <p id="githubProjectStatus" class="status" role="status"></p>
+      <div id="githubProjectPreview" class="project-preview hidden"></div>
+    </div>
+    <div class="card"><div class="connector-heading"><div><h2>Your repositories</h2><p class="muted">Repositories visible to the connected GitHub account.</p></div><span id="githubRepoCount" class="muted">—</span></div><div id="githubRepoList" class="repo-list"><p class="muted">Connect GitHub to load repositories.</p></div></div>
+    <div class="card"><h2>More integrations</h2><p class="muted">The connector framework is ready to extend. Additional services will appear here when their OAuth/API permissions and provider adapters are configured.</p><div class="integration-coming"><span>Google Drive</span><span>Coming next</span></div><div class="integration-coming"><span>Vercel</span><span>Coming next</span></div><div class="integration-coming"><span>Supabase / Neon</span><span>Coming next</span></div>
+    </div>
   </div></div>
   <div class="view page hidden" data-view="memory"><div class="page-inner">
 <div class="card"><h2>What the AI should remember</h2><form id="noteForm"><textarea id="noteInput" rows="3" maxlength="500" placeholder="e.g. I make tech videos for a Kenyan audience"></textarea><div class="row"><button class="btn primary">Save note</button></div></form>
@@ -256,5 +284,6 @@
 </dialog>
 <script src="/app.js"></script>
 <script src="/labs.js"></script>
+<script src="/connectors.js"></script>
 </body>
 </html>
