@@ -136,6 +136,15 @@
       <div id="githubProjectPreview" class="project-preview hidden"></div>
     </div>
     <div class="card"><div class="connector-heading"><div><h2>Your repositories</h2><p class="muted">Repositories visible to the connected GitHub account.</p></div><span id="githubRepoCount" class="muted">—</span></div><div id="githubRepoList" class="repo-list"><p class="muted">Connect GitHub to load repositories.</p></div></div>
+    <div class="card">
+      <p class="eyebrow">REPOSITORY WORKSPACE</p><h2>Read and edit repository files</h2>
+      <label for="githubRepoSelect">Repository</label><select id="githubRepoSelect"><option value="">Connect GitHub and refresh repositories</option></select>
+      <label for="githubFilePath">File path</label><input id="githubFilePath" placeholder="README.md" autocomplete="off">
+      <div class="row"><button id="githubReadFileBtn" class="btn" type="button">Read file</button><button id="githubSaveFileBtn" class="btn primary" type="button" disabled>Save changes</button></div>
+      <textarea id="githubFileEditor" rows="12" spellcheck="false" placeholder="Read a text file to view or edit its contents." aria-label="Repository file contents"></textarea>
+      <p id="githubFileStatus" class="status" role="status"></p>
+      <p class="muted">Saving commits the editor contents to the selected GitHub repository. Review changes before saving.</p>
+    </div>
     <div class="card"><h2>More integrations</h2><p class="muted">The connector framework is ready to extend. Additional services will appear here when their OAuth/API permissions and provider adapters are configured.</p><div class="integration-coming"><span>Google Drive</span><span>Coming next</span></div><div class="integration-coming"><span>Vercel</span><span>Coming next</span></div><div class="integration-coming"><span>Supabase / Neon</span><span>Coming next</span></div>
     </div>
   </div></div>
