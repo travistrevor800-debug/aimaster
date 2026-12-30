@@ -32,10 +32,12 @@ async function loadConnectorState() {
     const data = await connectorApi("/api/connectors");
     const github = data.connectors.find(item => item.id === "github");
     const connected = github?.status === "connected";
-    $("githubStatus").textContent = connected ? "Connected" : "Not connected";
+    const configured = github?.configured === true;
+    $("githubStatus").textContent = connected ? "Connected" : configured ? "Not connected" : "Setup required";
     $("githubStatus").classList.toggle("connected", connected);
-    $("githubAccount").textContent = connected ? `Connected as @${github.account}` : "Repository and code access";
-    $("githubConnectBtn").classList.toggle("hidden", connected);
+    $("githubAccount").textContent = connected ? `Connected as @${github.account}` : configured ? "Repository and code access" : "Add the GitHub OAuth App credentials in Vercel to enable this connector.";
+    $("githubConnectBtn").classList.toggle("hidden", connected || !configured);
+    if (!configured) connectorStatus("GitHub connector code is ready. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Vercel to activate account authorization.");
     $("githubDisconnectBtn").classList.toggle("hidden", !connected);
     $("githubRefreshBtn").disabled = !connected;
     $("githubCreateBtn").disabled = !connected || !generatedProjectFiles.length;
