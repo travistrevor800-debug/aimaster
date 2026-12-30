@@ -39,12 +39,12 @@ export async function generateWithProvider({ provider: requestedProvider, apiKey
 
   if (provider === "anthropic") {
     url = config.base + "/messages";
-    headers["x-api-key"] = apiKey;
+    headers["x-api-key"] = effectiveKey;
     headers["anthropic-version"] = "2023-06-01";
     body = { model: selectedModel, max_tokens: 4000, messages: [{ role: "user", content: prompt }] };
   } else if (provider === "google") {
     url = config.base + "/models/" + encodeURIComponent(selectedModel) + ":generateContent";
-    headers["x-goog-api-key"] = apiKey;
+    headers["x-goog-api-key"] = effectiveKey;
     body = { contents: [{ parts: [{ text: prompt }] }] };
   } else {
     url = config.base + "/chat/completions";
