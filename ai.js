@@ -52,8 +52,8 @@ export default {
         if (!assessment.allowed) {
           return res.status(403).json({ success: false, error: assessment.reason });
         }
-        if (!provider || !apiKey) {
-          return res.status(400).json({ success: false, error: "Connect an AI provider before asking BUTCHERAI to plan tasks." });
+        if (!provider || (!apiKey && !(provider === "openrouter" && process.env.OPENROUTER_API_KEY))) {
+          return res.status(400).json({ success: false, error: "Connect an AI provider before asking BUTCHERAI to plan tasks. OpenRouter can use the server connection when configured." });
         }
         const generated = await generateWithProvider({
           provider, apiKey, model, prompt: buildPlannerPrompt(prompt.trim())
