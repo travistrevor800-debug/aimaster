@@ -81,6 +81,14 @@ async function githubApi(token, endpoint, options = {}) {
 }
 
 export function mountConnectorRoutes(app, neonSession) {
+  function sameOrigin(req, res, next) {
+    const origin = req.get("origin");
+    const expected = `${req.protocol}://${req.get("host")}`;
+    if (origin && origin !== expected) return res.status(403).json({ success: false, error: "Cross-origin connector actions are not allowed." });
+    if (req.get("sec-fetch-site") === "cross-site") return res.status(403).json({ success: false, error: "Cross-origin connector actions are not allowed." });
+    return next();
+  }
+
   async function signedIn(req, res) {
     const session = await neonSession(req);
     if (!session?.user?.id) {
@@ -173,7 +181,7 @@ export function mountConnectorRoutes(app, neonSession) {
     }
   });
 
-  app.delete("/api/connectors/github", async (req, res) => {
+  app.delete("/api/connectors/github", sameOrigin, async (req, res) => {
     try {
       const session = await signedIn(req, res); if (!session) return;
       await db().query("DELETE FROM public.app_connections WHERE user_id=$1 AND provider='github'", [session.user.id]);
@@ -197,7 +205,7 @@ export function mountConnectorRoutes(app, neonSession) {
     }
   });
 
-  app.post("/api/connectors/github/repos", async (req, res) => {
+  app.post("/api/connectors/github/repos", sameOrigin, async (req, res) => {
     try {
       const session = await signedIn(req, res); if (!session) return;
       const auth = await requireGitHub(req, res, session); if (!auth) return;
@@ -229,7 +237,7 @@ export function mountConnectorRoutes(app, neonSession) {
     }
   });
 
-  app.put("/api/connectors/github/repos/:owner/:repo/contents", async (req, res) => {
+  app.put("/api/connectors/github/repos/:owner/:repo/contents", sameOrigin, async (req, res) => {
     try {
       const session = await signedIn(req, res); if (!session) return;
       const auth = await requireGitHub(req, res, session); if (!auth) return;
@@ -252,7 +260,7 @@ export function mountConnectorRoutes(app, neonSession) {
     }
   });
 
-  app.post("/api/connectors/github/projects", async (req, res) => {
+  app.post("/api/connectors/github/projects", sameOrigin, async (req, res) => {
     try {
       const session = await signedIn(req, res); if (!session) return;
       const auth = await requireGitHub(req, res, session); if (!auth) return;
