@@ -236,3 +236,6 @@ a{color:var(--text)}
 }
 #githubFileEditor { min-height:240px; resize:vertical; white-space:pre; tab-size:2; }
 #githubSaveFileBtn:disabled { opacity:.45; cursor:not-allowed; }
+
+.setup-link { display:inline-block; margin-top:12px; color:#ff777c; font-size:13px; text-decoration:none; }
+.setup-link:hover { text-decoration:underline; }
