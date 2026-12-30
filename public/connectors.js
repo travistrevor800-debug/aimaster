@@ -37,6 +37,7 @@ async function loadConnectorState() {
     $("githubStatus").classList.toggle("connected", connected);
     $("githubAccount").textContent = connected ? `Connected as @${github.account}` : configured ? "Repository and code access" : "Add the GitHub OAuth App credentials in Vercel to enable this connector.";
     $("githubConnectBtn").classList.toggle("hidden", connected || !configured);
+    $("githubOAuthSetup")?.classList.toggle("hidden", configured);
     if (!configured) connectorStatus("GitHub connector code is ready. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Vercel to activate account authorization.");
     $("githubDisconnectBtn").classList.toggle("hidden", !connected);
     $("githubRefreshBtn").disabled = !connected;
