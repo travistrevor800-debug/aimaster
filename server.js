@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import ModuleLoader from "./moduleLoader.js";
 import { neon } from "@neondatabase/serverless";
 import { mountAdminRoutes } from "./adminRoutes.js";
+import { mountConnectorRoutes } from "./connectors.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -147,6 +148,7 @@ app.get("/admin", async (req, res) => {
 });
 
 mountAdminRoutes(app, neonSession, isOwner);
+mountConnectorRoutes(app, neonSession);
 
 const publicDir = path.join(__dirname, "public");
 
