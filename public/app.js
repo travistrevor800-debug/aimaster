@@ -28,7 +28,7 @@ const sendIcon = generateBtn.innerHTML;
 let pending = null; // AbortController for the request in flight
 
 function updateProviderLabel() {
-  document.getElementById("activeProviderLabel").textContent = connectedProvider ? providerModel : "Connect model";
+  document.getElementById("activeProviderLabel").textContent = connectedProvider ? "Model connected" : "Connect model";
   document.getElementById("providerSettingsBtn").classList.toggle("connected", Boolean(connectedProvider));
 }
 
