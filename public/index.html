@@ -133,9 +133,9 @@
 </select>
 <label for="modelInput">Model ID</label>
 <input id="modelInput" type="text" autocomplete="off" placeholder="Default model for provider" />
-<label for="apiKeyInput">API key</label>
-<input id="apiKeyInput" type="password" autocomplete="off" placeholder="Paste your provider API key" />
-<p class="security-note">Your key is kept in this page’s memory and sent only to this server over HTTPS when you test or send a request. It is not saved to local storage or returned by the API. Refreshing the page clears it.</p>
+<label for="apiKeyInput">API key (optional for server-connected OpenRouter)</label>
+<input id="apiKeyInput" type="password" autocomplete="off" placeholder="Paste your provider API key (leave blank for server OpenRouter)" />
+<p class="security-note">Your personal key is kept in this page’s memory and sent only to this server over HTTPS. For OpenRouter, you can leave this blank when the server has OPENROUTER_API_KEY configured. Server keys are never sent to the browser. Personal keys are not saved to local storage and are cleared on refresh.</p>
 <p id="providerStatus" class="provider-status" role="status">
 </p>
 <div class="dialog-actions">
