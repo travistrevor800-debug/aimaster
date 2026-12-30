@@ -182,27 +182,39 @@ document.querySelectorAll(".nav-item").forEach(button => button.addEventListener
 updateProviderLabel();
 if (conversation.length) conversation.forEach(m => addMessage(m.role === "user" ? "user" : "ai", m.content));
 
-// Sign out through Neon Managed Auth so the server-side session cookie is revoked.
-document.getElementById("logoutBtn")?.addEventListener("click", async event => {
-  const button = event.currentTarget;
-  button.disabled = true;
-  button.setAttribute("aria-busy", "true");
+// Sign out through Neon Managed Auth and clear local provider state.
+async function signOutFromWorkspace(button) {
+  if (button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+  }
   try {
-    await fetch("/api/auth/sign-out", {
+    const response = await fetch("/api/auth/sign-out", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: "{}",
       cache: "no-store"
     });
-  } finally {
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.message || detail.error || "Could not sign out. Please try again.");
+    }
     connectedProvider = null;
     providerApiKey = "";
     providerModel = "";
     Object.keys(providerCredentials).forEach(key => delete providerCredentials[key]);
     location.replace("/login");
+  } catch (error) {
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
+    window.alert(error.message || "Could not sign out. Please try again.");
   }
-});
+}
+document.getElementById("logoutBtn")?.addEventListener("click", event => signOutFromWorkspace(event.currentTarget));
+document.getElementById("topLogoutBtn")?.addEventListener("click", event => signOutFromWorkspace(event.currentTarget));
 
 function loadProviderForm(provider) {
   const saved = providerCredentials[provider];
