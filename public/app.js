@@ -200,7 +200,7 @@ document.getElementById("closeProviderDialog").addEventListener("click", () => p
 providerSelect.addEventListener("change", () => loadProviderForm(providerSelect.value));
 document.getElementById("testProviderBtn").addEventListener("click", async () => {
   const provider = providerSelect.value, apiKey = apiKeyInput.value.trim(), model = modelInput.value.trim();
-  if (!apiKey) { providerStatus.textContent = "Enter an API key first."; return; }
+  if (!apiKey && !(provider === "openrouter")) { providerStatus.textContent = "Enter an API key first."; return; }
   providerStatus.textContent = "Testing connection…";
   try {
     const response = await fetch("/api/ai/providers/test", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider,apiKey,model}) });
@@ -225,7 +225,7 @@ document.getElementById("providerForm").addEventListener("submit", event => {
   event.preventDefault();
   const provider = providerSelect.value;
   const key = apiKeyInput.value.trim();
-  if (!key) { providerStatus.textContent = "Enter an API key first."; return; }
+  if (!key && provider !== "openrouter") { providerStatus.textContent = "Enter an API key first."; return; }
   const model = modelInput.value.trim() || providerDefaults[provider];
   providerCredentials[provider] = { apiKey: key, model };
   connectedProvider = provider;
