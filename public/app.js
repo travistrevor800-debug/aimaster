@@ -40,7 +40,7 @@ function setBusy(busy) {
 async function sendMessage() {
   const prompt = promptInput.value.trim();
   if (!prompt || pending) return;
-  const projectIntent = /\\b(?:create|start|scaffold|build)\\b.{0,100}\\b(?:new project|new repo|new repository|website|web app|application)\\b/i.test(prompt);
+  const projectIntent = /\b(?:create|start|scaffold|build)\b.{0,100}\b(?:new project|new repo|new repository|website|web app|application)\b/i.test(prompt);
   if (projectIntent && typeof window.openProjectBuilderFromPrompt === "function") {
     addMessage("user", prompt);
     window.openProjectBuilderFromPrompt(prompt);
