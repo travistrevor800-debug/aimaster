@@ -125,6 +125,12 @@ export default {
         // This also covers the default chat path when the user has not selected a provider.
         const textProvider = process.env.AI_COST_MODE === "free" ? "openrouter" : provider;
         if (textProvider) {
+          if (textProvider === "openrouter" && !String(providerApiKey || process.env.OPENROUTER_API_KEY || "").trim()) {
+            return res.status(503).json({
+              success: false,
+              error: "OpenRouter is not configured. Add OPENROUTER_API_KEY to the Vercel Production environment and redeploy."
+            });
+          }
           if (type !== "text") {
             return res.status(400).json({
               success: false,
