@@ -10,9 +10,9 @@ function saveChat() {
   try { localStorage.setItem("butcherai.chat", JSON.stringify(conversation.slice(-40))); } catch {}
 }
 let conversation = loadChat();
-let connectedProvider = null;
-let providerApiKey = "";
-let providerModel = "";
+let connectedProvider = "openrouter";
+let providerApiKey = ""; // The server-side OpenRouter key is used; no personal key is sent.
+let providerModel = "openrouter/free";
 const providerCredentials = Object.create(null);
 const providerDialog = document.getElementById("providerDialog");
 const providerSelect = document.getElementById("providerSelect");
