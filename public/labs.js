@@ -5,7 +5,7 @@ const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem("butcherai." + key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem("butcherai." + key, JSON.stringify(value)); return true; } catch { return false; } }
 };
-const titles = { chat: "Cyber Lab", dashboard: "Dashboard", audio: "Audio Lab", video: "Video Lab", images: "Image Lab", social: "Connectors", memory: "Memory" };
+const titles = { chat: "Cyber Lab", dashboard: "Dashboard", audio: "Audio Lab", video: "Video Lab", images: "Image Lab", social: "Connectors", apps: "Connected apps", memory: "Memory" };
 
 function showPage(name) {
   document.querySelectorAll("[data-view]").forEach(view => view.classList.toggle("hidden", view.dataset.view !== name));
