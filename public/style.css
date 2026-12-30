@@ -223,3 +223,16 @@ a{color:var(--text)}
  .repo-item { align-items:flex-start; flex-direction:column; }
  .repo-item small { text-align:left; }
 }
+
+#githubRepoSelect, #githubFilePath, #githubFileEditor {
+  width:100%;
+  margin-top:8px;
+  padding:11px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--bg);
+  color:var(--text);
+  font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+#githubFileEditor { min-height:240px; resize:vertical; white-space:pre; tab-size:2; }
+#githubSaveFileBtn:disabled { opacity:.45; cursor:not-allowed; }
