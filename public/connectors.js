@@ -193,3 +193,17 @@ if (new URLSearchParams(location.search).get("connector") === "github-connected"
   connectorStatus("GitHub connected successfully.", true);
   history.replaceState({}, "", location.pathname);
 }
+
+
+window.openProjectBuilderFromPrompt = prompt => {
+  const brief = String(prompt || "").trim();
+  $("githubProjectBrief").value = brief;
+  const named = brief.match(/\b(?:named|called)\s+["']?([A-Za-z0-9][A-Za-z0-9_.-]{1,80})/i);
+  if (named) $("githubProjectName").value = named[1];
+  generatedProjectFiles = [];
+  $("githubProjectPreview").classList.add("hidden");
+  $("githubCreateBtn").disabled = true;
+  projectStatus("Your chat request is ready. Generate the starter files, review them, then confirm repository creation.");
+  showPage("apps");
+  $("githubProjectBrief").focus();
+};
