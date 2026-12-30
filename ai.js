@@ -121,23 +121,26 @@ export default {
           });
         }
 
-        if (provider) {
+        // In free mode, all text requests use the server-side OpenRouter key.
+        // This also covers the default chat path when the user has not selected a provider.
+        const textProvider = process.env.AI_COST_MODE === "free" ? "openrouter" : provider;
+        if (textProvider) {
           if (type !== "text") {
             return res.status(400).json({
               success: false,
-              error: "Custom provider connections currently support text generation only."
+              error: "Connected model providers currently support text generation only."
             });
           }
-          if (!providerApiKey) {
+          if (!providerApiKey && textProvider !== "openrouter") {
             return res.status(400).json({
               success: false,
               error: "An API key is required for the selected provider."
             });
           }
           const result = await generateWithProvider({
-            provider,
+            provider: textProvider,
             apiKey: providerApiKey,
-            model,
+            model: process.env.AI_COST_MODE === "free" ? "openrouter/free" : model,
             prompt
           });
           res.set("Cache-Control", "no-store");
