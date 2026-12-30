@@ -166,3 +166,25 @@ a{color:var(--text)}
   opacity: .6;
   cursor: wait;
 }
+
+
+.top-logout-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(239, 91, 102, .45);
+  border-radius: 10px;
+  background: rgba(239, 91, 102, .08);
+  color: #f28b8b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.top-logout-btn:hover,
+.top-logout-btn:focus-visible {
+  background: rgba(239, 91, 102, .16);
+  color: #ffb0b0;
+}
+.top-logout-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
