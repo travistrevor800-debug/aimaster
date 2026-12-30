@@ -120,7 +120,7 @@ export function mountConnectorRoutes(app, neonSession) {
       res.set("Cache-Control", "no-store");
       res.json({
         connectors: [
-          { id: "github", name: "GitHub", status: connection ? "connected" : "not_connected", account: connection?.account_login || null, scopes: connection?.scopes || [], connectedAt: connection?.connected_at || null, capabilities: ["repositories.read", "repositories.create", "files.read", "files.write"] },
+          { id: "github", name: "GitHub", configured: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET && process.env.CONNECTOR_ENCRYPTION_KEY), status: connection ? "connected" : "not_connected", account: connection?.account_login || null, scopes: connection?.scopes || [], connectedAt: connection?.connected_at || null, capabilities: ["repositories.read", "repositories.create", "files.read", "files.write"] },
         ],
         available: ["github"],
       });
