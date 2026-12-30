@@ -261,7 +261,8 @@ export function mountConnectorRoutes(app, neonSession) {
       const description = String(req.body?.description || "").trim().slice(0,350);
       const files = Array.isArray(req.body?.files) ? req.body.files : [];
       if (!safeName(name)) return res.status(400).json({ success: false, error: "Use a valid repository name." });
-      if (files.length > 30 || files.some(file => !safePath(file?.path) || typeof file?.content !== "string" || Buffer.byteLength(file.content, "utf8") > 1_000_000)) return res.status(400).json({ success: false, error: "Project files are invalid or exceed the project limits." });
+      const totalBytes = files.reduce((sum, file) => sum + (typeof file?.content === "string" ? Buffer.byteLength(file.content, "utf8") : 0), 0);
+      if (files.length > 12 || totalBytes > 200_000 || files.some(file => !safePath(file?.path) || typeof file?.content !== "string" || Buffer.byteLength(file.content, "utf8") > 1_000_000)) return res.status(400).json({ success: false, error: "Project files are invalid or exceed the 12-file / 200 KB starter-project limit." });
       const repo = await githubApi(auth.token, "/user/repos", { method: "POST", body: JSON.stringify({ name, description, private: req.body?.private !== false, auto_init: true }) });
       const committed = [];
       for (const file of files) {
