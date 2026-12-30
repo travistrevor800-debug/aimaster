@@ -182,6 +182,28 @@ document.querySelectorAll(".nav-item").forEach(button => button.addEventListener
 updateProviderLabel();
 if (conversation.length) conversation.forEach(m => addMessage(m.role === "user" ? "user" : "ai", m.content));
 
+// Sign out through Neon Managed Auth so the server-side session cookie is revoked.
+document.getElementById("logoutBtn")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  try {
+    await fetch("/api/auth/sign-out", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store"
+    });
+  } finally {
+    connectedProvider = null;
+    providerApiKey = "";
+    providerModel = "";
+    Object.keys(providerCredentials).forEach(key => delete providerCredentials[key]);
+    location.replace("/login");
+  }
+});
+
 function loadProviderForm(provider) {
   const saved = providerCredentials[provider];
   modelInput.value = saved?.model || providerDefaults[provider] || "";
