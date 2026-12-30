@@ -8,16 +8,27 @@ const providers = {
 };
 
 export function providerCatalog() {
-  return Object.entries(providers).map(([id, p]) => ({ id, label: p.label, defaultModel: p.model }));
+  return Object.entries(providers).map(([id, p]) => ({
+    id,
+    label: p.label,
+    defaultModel: id === "openrouter" ? (process.env.OPENROUTER_MODEL || p.model) : p.model,
+    serverConfigured: id === "openrouter" ? Boolean(process.env.OPENROUTER_API_KEY) : false
+  }));
 }
 
 export async function generateWithProvider({ provider, apiKey, model, prompt }) {
   const config = providers[provider];
   if (!config) throw new Error("Unsupported provider.");
-  if (typeof apiKey !== "string" || apiKey.length < 8 || apiKey.length > 4096) {
-    throw new Error("Enter a valid provider API key.");
+  const serverOpenRouterKey = provider === "openrouter" ? process.env.OPENROUTER_API_KEY : "";
+  const effectiveKey = typeof apiKey === "string" && apiKey.trim() ? apiKey.trim() : serverOpenRouterKey;
+  if (typeof effectiveKey !== "string" || effectiveKey.length < 8 || effectiveKey.length > 4096) {
+    throw new Error(provider === "openrouter"
+      ? "Connect OpenRouter with a user key or configure OPENROUTER_API_KEY on the server."
+      : "Enter a valid provider API key.");
   }
-  const selectedModel = typeof model === "string" && model.trim() ? model.trim().slice(0, 160) : config.model;
+  const selectedModel = typeof model === "string" && model.trim()
+    ? model.trim().slice(0, 160)
+    : provider === "openrouter" ? (process.env.OPENROUTER_MODEL || config.model) : config.model;
   const headers = { "Content-Type": "application/json" };
   let url;
   let body;
@@ -33,7 +44,8 @@ export async function generateWithProvider({ provider, apiKey, model, prompt }) 
     body = { contents: [{ parts: [{ text: prompt }] }] };
   } else {
     url = config.base + "/chat/completions";
-    headers.Authorization = "Bearer " + apiKey;
+    headers.Authorization = "Bearer " + effectiveKey;
+    if (provider === "openrouter") { headers["HTTP-Referer"] = process.env.APP_URL || "https://butcherai.vercel.app"; headers["X-Title"] = "BUTCHERAI"; }
     body = { model: selectedModel, messages: [{ role: "user", content: prompt }] };
   }
 
