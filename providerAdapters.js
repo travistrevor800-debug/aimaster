@@ -11,12 +11,14 @@ export function providerCatalog() {
   return Object.entries(providers).map(([id, p]) => ({
     id,
     label: p.label,
-    defaultModel: id === "openrouter" ? (process.env.OPENROUTER_MODEL || p.model) : p.model,
+    defaultModel: id === "openrouter" ? (process.env.AI_COST_MODE === "free" ? "openrouter/free" : (process.env.OPENROUTER_MODEL || p.model)) : p.model,
     serverConfigured: id === "openrouter" ? Boolean(process.env.OPENROUTER_API_KEY) : false
   }));
 }
 
-export async function generateWithProvider({ provider, apiKey, model, prompt }) {
+export async function generateWithProvider({ provider: requestedProvider, apiKey, model, prompt }) {
+  // Free mode routes all text generation through OpenRouter and ignores paid model overrides.
+  const provider = process.env.AI_COST_MODE === "free" ? "openrouter" : requestedProvider;
   const config = providers[provider];
   if (!config) throw new Error("Unsupported provider.");
   const serverOpenRouterKey = provider === "openrouter" ? process.env.OPENROUTER_API_KEY : "";
@@ -26,9 +28,11 @@ export async function generateWithProvider({ provider, apiKey, model, prompt }) 
       ? "Connect OpenRouter with a user key or configure OPENROUTER_API_KEY on the server."
       : "Enter a valid provider API key.");
   }
-  const selectedModel = typeof model === "string" && model.trim()
-    ? model.trim().slice(0, 160)
-    : provider === "openrouter" ? (process.env.OPENROUTER_MODEL || config.model) : config.model;
+  const selectedModel = provider === "openrouter" && process.env.AI_COST_MODE === "free"
+    ? "openrouter/free"
+    : typeof model === "string" && model.trim()
+      ? model.trim().slice(0, 160)
+      : provider === "openrouter" ? (process.env.OPENROUTER_MODEL || config.model) : config.model;
   const headers = { "Content-Type": "application/json" };
   let url;
   let body;
