@@ -188,3 +188,38 @@ a{color:var(--text)}
   opacity: .6;
   cursor: wait;
 }
+
+
+/* Connected apps and project builder */
+.connector-card { border-color: rgba(229, 72, 77, .35); }
+.connector-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.connector-heading h2 { margin:2px 0 5px; }
+.connector-status { flex:none; padding:5px 10px; border:1px solid var(--line); border-radius:99px; color:var(--muted); font-size:12px; }
+.connector-status.connected { color:var(--ok); border-color:rgba(62,207,142,.35); background:rgba(62,207,142,.08); }
+.connector-provider { margin-top:18px; padding:16px; border:1px solid var(--line); border-radius:13px; background:var(--bg); }
+.connector-brand { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.connector-brand div { display:grid; gap:2px; }
+.connector-brand small { color:var(--muted); }
+.github-mark { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#24262d; color:#fff; font-weight:800; letter-spacing:-.06em; }
+.connector-provider .row { flex-wrap:wrap; }
+#githubProjectForm { display:grid; gap:9px; margin-top:15px; }
+#githubProjectForm label { color:var(--muted); font-size:13px; }
+#githubProjectForm input:not([type=checkbox]), #githubProjectForm textarea { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); font-size:15px; }
+#githubProjectForm textarea { resize:vertical; }
+#githubProjectForm .check { display:flex; align-items:center; gap:9px; }
+#githubProjectForm .row { flex-wrap:wrap; }
+.project-preview { margin-top:14px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+.project-preview ul { margin:10px 0 0 20px; color:var(--muted); font:13px/1.8 ui-monospace,monospace; overflow-wrap:anywhere; }
+.project-preview a { display:inline-block; margin-top:12px; color:#ff777c; }
+.repo-list { display:grid; gap:7px; margin-top:14px; }
+.repo-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px; border:1px solid var(--line); border-radius:10px; color:var(--text); text-decoration:none; }
+.repo-item:hover { border-color:var(--accent); background:var(--raised); }
+.repo-item small { color:var(--muted); text-align:right; }
+.integration-coming { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+.integration-coming span:last-child { color:var(--warn); }
+.status.ok { color:var(--ok); }
+@media(max-width:600px) {
+ .connector-heading { flex-direction:column; }
+ .repo-item { align-items:flex-start; flex-direction:column; }
+ .repo-item small { text-align:left; }
+}
