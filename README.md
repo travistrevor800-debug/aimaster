@@ -70,3 +70,25 @@ Then set these Vercel environment variables for Production, Preview, and Develop
 - `CONNECTOR_ENCRYPTION_KEY` — a stable 32-byte base64url key. Do not rotate it unless all stored GitHub connections are intentionally being disconnected/re-authorized.
 
 The GitHub OAuth flow requests `repo`, `read:user`, and `user:email` scopes. Users approve access at GitHub and can revoke it from their GitHub account settings. Repository creation and file commits require a deliberate confirmation in the project builder. The first connector is GitHub; additional providers need their own OAuth/API adapter and scoped permission review before being enabled.
+
+
+## Local Termux / Kali NetHunter agent
+
+BUTCHERAI includes an optional Android loopback agent at `tools/termux-agent.mjs`. It binds only to `127.0.0.1:43177`, accepts requests only from `https://aimaster-pink.vercel.app`, and requires a 32+ character bearer token. It is not exposed as a public server.
+
+On Android Termux:
+
+```sh
+pkg update -y
+pkg install nodejs-lts curl openssl-tool -y
+mkdir -p ~/butcherai-agent
+curl -fsSL https://raw.githubusercontent.com/travistrevor800-debug/aimaster/main/tools/termux-agent.mjs -o ~/butcherai-agent/agent.mjs
+export BUTCHERAI_AGENT_TOKEN="$(openssl rand -hex 32)"
+export BUTCHERAI_APP_ORIGIN="https://aimaster-pink.vercel.app"
+export BUTCHERAI_WORKDIR="$HOME"
+node ~/butcherai-agent/agent.mjs
+```
+
+Keep that Termux session running. Copy the generated token from the `export` command (or generate and save it separately) and paste it into Connected apps → Termux & Kali NetHunter. The token is held only in the page's memory and is cleared on refresh/disconnect. For a persistent setup, store the token in a private local file with restrictive permissions and source it before starting the agent.
+
+The first allowlist supports common read-only inspection commands plus selected development, package, and security tools. Code execution, package management, Git operations, and network scanning require an explicit in-app confirmation. The local agent blocks several destructive command patterns and does not invoke a shell for process execution. This is a first-stage local bridge, not a full interactive PTY or remote desktop.
