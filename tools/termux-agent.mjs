@@ -11,7 +11,7 @@ if (Buffer.byteLength(TOKEN)<32) {
   process.exit(1);
 }
 const ALLOWED = new Set(["pwd","whoami","id","uname","date","ls","cat","head","tail","grep","find","git","node","npm","npx","python","python3","pip","pip3","nmap","ip","ss","ps","df","du","free","termux-info","pkg","apt","apt-get","proot-distro","nh","nethunter"]);
-const SENSITIVE = new Set(["git","npm","npx","pip","pip3","pkg","apt","apt-get","proot-distro","nh","nethunter"]);
+const SENSITIVE = new Set(["git","node","npm","npx","python","python3","pip","pip3","nmap","pkg","apt","apt-get","proot-distro","nh","nethunter"]);
 const BLOCKED = /(^|[;&|\n])\s*(sudo\s+)?(rm\s+-rf\s+\/|mkfs|dd\s+if=|shutdown|reboot|passwd|useradd|userdel|iptables|nft|curl\s+.*\|\s*(sh|bash)|wget\s+.*\|\s*(sh|bash))/i;
 const corsHeaders = { "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods":"GET,POST,OPTIONS", "Access-Control-Allow-Headers":"Content-Type,Authorization", "Vary":"Origin" };
 function send(res,status,data){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...corsHeaders});res.end(JSON.stringify(data));}
