@@ -279,7 +279,7 @@ document.getElementById("providerForm").addEventListener("submit", event => {
 
 
 
-/* Dark Web Lab: safety guide only; browsing remains in the separately installed Tor Browser. */
+/* Tor Safety Guide: safety guide only; browsing remains in the separately installed Tor Browser. */
 const darkwebDialog = document.getElementById("darkwebDialog");
 const darkwebNav = document.querySelector('[data-page="darkweb"]');
 function openDarkwebGuide() {
@@ -292,7 +292,7 @@ document.getElementById("closeDarkwebDialog")?.addEventListener("click", () => d
 document.getElementById("darkwebDoneBtn")?.addEventListener("click", () => darkwebDialog.close());
 
 
-/* Security Workbench is an additive feature; existing chat, provider and Dark Web Lab flows remain intact. */
+/* Security Workbench is an additive feature; existing chat, provider and Tor Safety Guide flows remain intact. */
 const securityDialog = document.getElementById("securityDialog");
 const securityNav = document.querySelector('[data-page="security"]');
 const securityReportForm = document.getElementById("securityReportForm");
