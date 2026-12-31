@@ -138,6 +138,18 @@
     </div>
     <div class="card"><div class="connector-heading"><div><h2>Your repositories</h2><p class="muted">Repositories visible to the connected GitHub account.</p></div><span id="githubRepoCount" class="muted">—</span></div><div id="githubRepoList" class="repo-list"><p class="muted">Connect GitHub to load repositories.</p></div></div>
     <div class="card">
+      <p class="eyebrow">LOCAL DEVELOPMENT ENVIRONMENT</p><h2>Termux &amp; Kali NetHunter</h2>
+      <p class="muted">Connect to the local agent running on this Android phone. The agent listens only on 127.0.0.1.</p>
+      <label for="localAgentToken">Local agent pairing token</label><input id="localAgentToken" type="password" autocomplete="off" placeholder="Paste your local token">
+      <div class="row"><button id="localAgentConnect" class="btn primary" type="button">Connect local terminal</button><button id="localAgentDisconnect" class="btn" type="button">Disconnect</button></div>
+      <p id="localAgentStatus" class="status" role="status">Not connected</p>
+      <label for="localAgentCommand">Command</label><input id="localAgentCommand" autocomplete="off" placeholder="e.g. pwd or nmap">
+      <label for="localAgentArgs">Arguments (one per line)</label><textarea id="localAgentArgs" rows="3" placeholder="-V&#10;127.0.0.1"></textarea>
+      <div class="row"><button id="localAgentRun" class="btn primary" type="button" disabled>Run command</button></div>
+      <pre id="localAgentOutput" class="security-report-preview" aria-live="polite"></pre>
+      <p class="muted">Commands that install packages or modify repositories require a separate confirmation. Destructive system commands are blocked by the local agent.</p>
+    </div>
+    <div class="card">
       <p class="eyebrow">REPOSITORY WORKSPACE</p><h2>Read and edit repository files</h2>
       <label for="githubRepoSelect">Repository</label><select id="githubRepoSelect"><option value="">Connect GitHub and refresh repositories</option></select>
       <label for="githubFilePath">File path</label><input id="githubFilePath" placeholder="README.md" autocomplete="off">
@@ -295,5 +307,6 @@
 <script src="/app.js"></script>
 <script src="/labs.js"></script>
 <script src="/connectors.js"></script>
+<script src="/local-agent.js"></script>
 </body>
 </html>
