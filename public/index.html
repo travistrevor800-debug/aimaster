@@ -143,6 +143,14 @@
       <label for="localAgentToken">Local agent pairing token</label><input id="localAgentToken" type="password" autocomplete="off" placeholder="Paste your local token">
       <div class="row"><button id="localAgentConnect" class="btn primary" type="button">Connect local terminal</button><button id="localAgentDisconnect" class="btn" type="button">Disconnect</button></div>
       <p id="localAgentStatus" class="status" role="status">Not connected</p>
+      <label for="localAgentPrompt">Ask the AI</label><textarea id="localAgentPrompt" rows="3" placeholder="e.g. check which Node version Kali has"></textarea>
+      <div class="row"><button id="localAgentAsk" class="btn primary" type="button" disabled>Send</button></div>
+      <pre id="localAgentChat" class="security-report-preview" aria-live="polite" style="white-space:pre-wrap"></pre>
+      <div id="localAgentApproval" class="hidden">
+        <pre id="localAgentAction" class="security-report-preview" style="white-space:pre-wrap;max-height:50vh;overflow:auto"></pre>
+        <div class="row"><button id="localAgentApprove" class="btn primary" type="button">Approve</button><button id="localAgentDeny" class="btn" type="button">Deny</button></div>
+      </div>
+      <p class="muted">Every action waits for your approval. Command output and file contents are sent to OpenRouter.</p>
       <label for="localAgentCommand">Command</label><input id="localAgentCommand" autocomplete="off" placeholder="e.g. pwd or nmap">
       <label for="localAgentArgs">Arguments (one per line)</label><textarea id="localAgentArgs" rows="3" placeholder="-V&#10;127.0.0.1"></textarea>
       <div class="row"><button id="localAgentRun" class="btn primary" type="button" disabled>Run command</button></div>

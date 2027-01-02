@@ -92,3 +92,7 @@ node ~/butcherai-agent/agent.mjs
 Keep that Termux session running. Copy the generated token from the `export` command (or generate and save it separately) and paste it into Connected apps → Termux & Kali NetHunter. The token is held only in the page's memory and is cleared on refresh/disconnect. For a persistent setup, store the token in a private local file with restrictive permissions and source it before starting the agent.
 
 The first allowlist supports common read-only inspection commands plus selected development, package, and security tools. Code execution, package management, Git operations, and network scanning require an explicit in-app confirmation. The local agent blocks several destructive command patterns and does not invoke a shell for process execution. This is a first-stage local bridge, not a full interactive PTY or remote desktop.
+
+### AI mode (prompt instead of commands)
+
+Start the agent in plain Termux with `OPENROUTER_API_KEY` and `BUTCHERAI_AGENT_TOKEN` set (optional: `OPENROUTER_MODEL`). In the app, connect, type a request under "Ask the AI", then approve or deny each action. Approved commands are arbitrary shell commands: the allowlist and blocked patterns above do not apply to AI mode, so read each one first.

@@ -28,7 +28,7 @@ app.use((_req, res, next) => {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "media-src 'self' data: blob:",
-      "connect-src 'self' data: https://generativelanguage.googleapis.com https://www.googleapis.com",
+      "connect-src 'self' data: https://generativelanguage.googleapis.com https://www.googleapis.com http://127.0.0.1:43177",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'self'",
